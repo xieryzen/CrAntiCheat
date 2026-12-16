@@ -1,0 +1,52 @@
+name: CrAntiCheat build and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: crac-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile, test and verify distribution
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash package.sh
+      - name: Publish a new version on main
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk -F"'" '/^version: /{print $2}' resources/plugin.yml)
+          tag="v$version"
+          if gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            echo "$tag already exists. No changes."
+            exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Existing tag without release. Inspect it before publishing."
+            exit 1
+          fi
+          args=()
+          if [[ "$version" == *-* ]]; then args+=(--prerelease --latest=false); fi
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "CrAntiCheat $version" --notes-file notes.md "${args[@]}" \
+            "CrAntiCheat-$version.jar" "CrAntiCheat-$version.zip" SHA256SUMS.txt
+          gh release view "$tag" --json tagName,isPrerelease,assets
