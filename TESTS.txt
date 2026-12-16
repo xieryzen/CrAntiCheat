@@ -1,0 +1,33 @@
+PASS plugin.yml
+PASS config.yml
+PASS all default modes block
+PASS legacy backup and custom settings
+PASS legacy combat migration
+PASS one-time migration
+PASS v2 keeps customized modes
+PASS v2 adds reach and burst defaults
+PASS split movement
+PASS expired movement
+PASS multiple events in one tick
+PASS post-teleport baseline
+PASS ordinary sprint
+PASS reach edge
+PASS out of reach
+PASS inside hitbox
+PASS yaw wrap
+PASS multi-tick snap
+PASS gradual turn
+PASS oscillating hover
+PASS three targets with off-axis hits
+PASS hover threshold
+PASS sustained ascent
+PASS jump and long fall
+PASS repeated ground reset
+PASS displacement threshold
+PASS fast normal clicks
+PASS rapid angled target switches
+PASS expired window
+PASS repeated precise snaps
+PASS cancel autoaim event
+PASS repeated rear strikes
+PASS cancel killaura event
