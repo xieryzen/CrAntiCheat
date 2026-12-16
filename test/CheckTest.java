@@ -16,6 +16,33 @@ public final class CheckTest {
         var meta = new PluginDescriptionFile(new FileInputStream("resources/plugin.yml"));
         verify(meta.getAuthors().equals(java.util.List.of("Xiero")) &&
             meta.getMain().equals(CrAntiCheat.class.getName()) && meta.getCommands().containsKey("crac"),"plugin.yml");
+        verify(meta.getDepend().isEmpty() && meta.getSoftDepend().isEmpty(),"no external plugin dependency");
+        verify(meta.getPermissions().stream().anyMatch(v->v.getName().equals("cranticheat.moderate")),"moderation permission");
+        var gate=new Guard();
+        UUID user=UUID.randomUUID();
+        for(int i=0;i<5;i++) if(!gate.admit("A",user,0))throw new AssertionError();
+        verify(!gate.admit("A",user,1),"reconnect rate");
+        verify(gate.admit("A",user,30000),"reconnect expiration");
+        gate=new Guard();
+        for(int i=0;i<12;i++)if(!gate.admit("shared",UUID.randomUUID(),0))throw new AssertionError();
+        verify(!gate.admit("shared",UUID.randomUUID(),1),"address flood");
+        verify(gate.admit("other",UUID.randomUUID(),1),"independent address");
+        gate=new Guard();
+        for(int i=0;i<80;i++)if(!gate.admit("ip"+i,UUID.randomUUID(),0))throw new AssertionError();
+        verify(!gate.admit("extra",UUID.randomUUID(),1),"global threshold");
+        verify(gate.admit("extra",UUID.randomUUID(),5001),"global window expiration");
+        verify(Guard.until("30m",30)==1800030 && Guard.until("1d",0)==86400000,"temporary ban duration");
+        for(String value:java.util.List.of("0m","366d","-3s","12x")){
+            boolean invalid=false;try{Guard.until(value,0);}catch(IllegalArgumentException ex){invalid=true;}
+            verify(invalid,"invalid duration "+value);
+        }
+        var cycleTest=new StaffSpectator.Cycle();
+        var rng=new java.util.Random(5);
+        var pool=java.util.List.of(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID());
+        var unique=new java.util.HashSet<UUID>();
+        for(int i=0;i<3;i++){var pick=cycleTest.pick(pool,rng);unique.add(pick);cycleTest.record(pick);}
+        verify(unique.size()==3,"spectator next visits distinct players");
+        verify(cycleTest.pick(java.util.List.of(),rng)==null,"empty spectator pool");
         var y = new YamlConfiguration();
         y.load(new File("resources/config.yml"));
         int limit=CrAntiCheat.setting(y,"air-ticks",12,200);
