@@ -1,5 +1,57 @@
 # CrAntiCheat 1.1.0 Premium
 **Xiero** · Minecraft Java Edition · Paper · Roleplay RPG
+
+**Panduan cepat** · [Command](#command) · [Permission](#permission) · [Konfigurasi](#konfigurasi) · [Pemasangan](#pemasangan) · [Kompatibilitas](#kompatibilitas-dan-build)
+
+CrAntiCheat memeriksa gerakan dan serangan jarak dekat di server RPG. Kelima pemeriksaan memakai mode `block` pada instalasi baru. Plugin berjalan tanpa dependensi wajib.
+
+## Command
+
+Perintah utama `/crac` memiliki alias `/cranticheat` untuk semua subcommand. Di konsol, hilangkan tanda `/`. Ganti `<pemain>` dengan nama lengkap pemain yang sedang online. Durasi berupa bilangan bulat **1–60 detik**.
+
+| Command | Permission | Fungsi | Contoh |
+|---|---|---|---|
+| `/crac` atau `/crac status` | `cranticheat.staff` | Menampilkan mode setiap pemeriksaan dan status plugin lokal. | `/cranticheat status` |
+| `/crac inspect <pemain>` | `cranticheat.staff` | Menampilkan ping, status mount, sisa jeda gerak dan combat dalam tick, serta hitungan pelanggaran per jenis. | `/crac inspect Alex` |
+| `/crac reload` | `cranticheat.admin` | Membaca ulang konfigurasi. Jika berhasil, seluruh data sesi dan jeda direset. Jika gagal, pengaturan lama tetap berlaku. | `/crac reload` |
+| `/crac grace <pemain> <detik>` | `cranticheat.admin` | Menjeda Fly dan Teleport sementara. Pemeriksaan combat tetap aktif. | `/crac grace Alex 3` |
+| `/crac skill <pemain> <detik>` | `cranticheat.admin` | Menjeda KillAura, AutoAim dan Reach sementara. Pemeriksaan gerak tetap aktif. | `/crac skill Alex 2` |
+| `/crac reset <pemain>` | `cranticheat.admin` | Menghapus data sesi satu pemain, termasuk jumlah pelanggaran dan semua jeda. | `/crac reset Alex` |
+
+Untuk dash, jalankan `crac grace Alex 3` dari konsol tepat sebelum skill aktif. Untuk serangan area yang tercatat sebagai pukulan biasa, gunakan `crac skill Alex 2` hanya selama efek berlangsung. Gunakan nama pemain dari sistem skill tepercaya. Jeda yang lebih pendek tidak memperpendek jeda aktif untuk jenis yang sama.
+
+## Permission
+
+| Permission | Bawaan | Akses |
+|---|---|---|
+| `cranticheat.staff` | OP | Menerima notifikasi dan memakai status serta inspect. |
+| `cranticheat.admin` | OP | Mewarisi staff dan membuka reload, grace, skill serta reset. |
+| `cranticheat.bypass` | Nonaktif | Melewati semua pemeriksaan CrAntiCheat. |
+| `cranticheat.flight` | Nonaktif | Melewati Fly dan pemeriksaan perpindahan bertahap. Batas satu langkah `max-step` tetap aktif. Izin ini tidak memberi kemampuan terbang. |
+| `cranticheat.reach.exempt` | Nonaktif | Melewati Reach saja. KillAura dan AutoAim tetap aktif. |
+
+**Pembagian akses** — berikan `cranticheat.staff` kepada moderator dan `cranticheat.admin` kepada pengelola tepercaya. OP tidak otomatis mendapat bypass. Hindari wildcard `cranticheat.*` karena dapat mencakup semua pengecualian.
+
+## Konfigurasi
+
+Edit `plugins/CrAntiCheat/config.yml`, jalankan `/crac reload` lalu periksa `/crac status`. Gunakan `block` untuk mengoreksi gerakan atau membatalkan serangan sambil mengirim notifikasi, `alert` untuk notifikasi saja, atau `'off'` untuk menonaktifkan pemeriksaan.
+
+| Opsi | Default | Keterangan |
+|---|---|---|
+| `fly`, `teleport`, `killaura`, `autoaim`, `reach` | `block` | Mode diatur terpisah untuk setiap pemeriksaan. |
+| `max-step` | 8 | Jarak maksimum per event gerakan dalam blok, rentang 2–100. |
+| `burst-distance` | 10 | Perpindahan horizontal bersih dalam jendela 5 tick, rentang 4–128 blok. |
+| `air-ticks` | 24 | Lama minimum tanpa tumpuan untuk evaluasi Fly, rentang 12–200 tick. |
+| `max-reach` | 4,5 | Jarak dari mata ke titik terdekat hitbox, rentang 3–64 blok. Tulis `4.5` di YAML. |
+| `combat-hits` | 4 | Ambang kejadian mencurigakan per jenis untuk KillAura dan AutoAim, rentang 2–30. Reach langsung berlaku. |
+| `window-ticks` | 100 | Jendela penghitungan kejadian combat, rentang 10–600 tick. |
+| `max-ping` | 250 | Semua pemeriksaan dilewati jika ping melebihi nilai ini, rentang 50–2000 ms. |
+| `players-only` | `true` | Membatasi target combat ke pemain. Nilai `false` juga memeriksa entitas hidup lainnya. |
+
+**Batas v1.1.0** — pembaruan JAR masih manual. Perintah `/crac update` belum tersedia.
+
+## Migrasi
+
 Upgrade dari v1.0.1 menambahkan reach dan burst-distance serta mencadangkan config. Mode khusus v1.0.1 dipertahankan. Pada upgrade dari v1.0.0, konfigurasi tanpa config-version dicadangkan di folder plugin sebagai config-backup-*.bak. Mode alert lama diubah sekali ke block. Pilihan off dan ambang khusus dipertahankan. Setelah upgrade, periksa /crac status. Untuk kembali ke versi lama, pulihkan juga file cadangan.
 
 ## Pemasangan
@@ -26,12 +78,8 @@ MCPets dan MythicMobs opsional. Status loaded hanya menandai plugin aktif. Detek
 
 Untuk dash atau pet virtual tanpa kendaraan Bukkit, jalankan perintah konsol crac grace NamaPemain 3 tepat sebelum skill. Ganti nama dengan pemain aktual dari sistem skill. Ulangi hanya selama skill sah aktif. Jangan berikan bypass global ke seluruh rank. Gerak bertahap, aim halus, kondisi lag dan plugin yang mengirim damage sebagai serangan langsung bisa menghasilkan deteksi terlewat atau peringatan keliru.
 
-## Perintah dan izin
-- /crac status dan /crac inspect <player> memakai cranticheat.staff, termasuk notifikasi. Alias /cranticheat.
-- /crac reload dan /crac grace <player> <1-60> detik memakai cranticheat.admin yang mencakup staff. Keduanya default OP.
-- cranticheat.flight melewati fly dan cek perpindahan bertahap. cranticheat.bypass melewati semua pemeriksaan. Keduanya default false.
+## Catatan integrasi
 
-- /crac skill <player> <1-60> memberi jeda combat saja. Gunakan dari konsol skill RPG tepercaya, sesingkat mungkin. /crac grace hanya untuk gerakan. /crac reset <player> menghapus hitungan dan semua jeda pemain. Keduanya serta skill memerlukan cranticheat.admin.
 - cranticheat.reach.exempt melewati jangkauan saja. Default false. Untuk senjata RPG, sesuaikan max-reach (3–64) dengan jangkauan legal terpanjang atau atur izin kontekstual. Jarak didasarkan pada hitbox saat event terjadi tanpa rekonstruksi latensi.
 - burst-distance (4–128) mengatur batas perpindahan bertahap. Uji lintasan es, launch pad dan dash. Efek Speed dan walk speed tinggi dilewati oleh pemeriksaan bertahap, sedangkan max-step tetap berlaku.
 - /crac status juga mengecek keberadaan PacketEvents, Vulcan, BotSentry, ExAntiCheat dan RayGuard pada server lokal. Tidak ada hook, pemasangan otomatis atau perubahan konfigurasi eksternal. Modul bot, Xray dan freecam tidak disertakan. Hindari dua sistem koreksi gerakan bersamaan. BotSentry di proxy tidak terlihat dari backend.
@@ -46,7 +94,7 @@ Untuk dash atau pet virtual tanpa kendaraan Bukkit, jalankan perintah konsol cra
 
 API minimum 1.20, bytecode 17. JAR rilis dibangun dengan compiler JDK 21. 127 referensi metode dan field eksternal org.* sama pada hasil kompilasi API kedua ujung rentang. Ini bukan uji runtime. Tidak ada server live, MCPets, MythicMobs atau client mod yang dijalankan. Rentang versi server tidak menyediakan dukungan protokol lintas versi klien.
 
-Build ulang di Linux dengan JDK 21, bash, curl, sha256sum dan Python 3 melalui ./build.sh. Default memakai Spigot API 1.20.1 shaded build 66 dengan checksum terkunci. Hasil lokal identik dengan build Paper 196. Untuk memakai library Paper, set API_CP ke classpath absolut API dan dependensi yang dipisahkan tanda titik dua. Lihat TESTS.txt dan jalankan sha256sum -c SHA256SUMS.
+Build ulang di Linux dengan JDK 21, bash, curl, sha256sum dan Python 3 melalui ./build.sh. Default memakai Spigot API 1.20.1 shaded build 66 dengan checksum terkunci. Jika diunduh dari GitHub tanpa izin eksekusi, gunakan `bash build.sh`. Hasil lokal identik dengan build Paper 196. Untuk memakai library Paper, set API_CP ke classpath absolut API dan dependensi yang dipisahkan tanda titik dua. Lihat TESTS.txt dan jalankan sha256sum -c SHA256SUMS.
 
 ## Uji penerimaan sebelum produksi
 1. Dengan pemain survival tanpa bypass, uji lompat, jatuh, berenang, tangga, elytra, knockback, portal, pearl, RTP resmi dan respawn. Periksa console serta /crac inspect.
