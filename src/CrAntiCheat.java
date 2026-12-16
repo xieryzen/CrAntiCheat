@@ -33,7 +33,20 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     }
     private final Map<UUID,State> data = new HashMap<>();
     private final EnumMap<Rule,Mode> modes = new EnumMap<>(Rule.class);
+    private Suite suite;
     private long tick;
+    Mode mode(Rule rule) {return modes.get(rule);}
+    boolean change(Rule rule, Mode mode) {
+        try {
+            File f=new File(getDataFolder(),"config.yml");
+            YamlConfiguration y=new YamlConfiguration();
+            y.load(f);
+            y.set(rule.name().toLowerCase(Locale.ROOT),mode.name().toLowerCase(Locale.ROOT));
+            Suite.write(y,f);
+            modes.put(rule,mode);
+            return true;
+        } catch(Exception ex){getLogger().warning(ex.toString());return false;}
+    }
     private double step, maxReach, burstLimit;
     private int air, hits, window, ping;
     private boolean playersOnly;
@@ -95,6 +108,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
                 throw new IllegalArgumentException("max-reach / burst-distance");
             Path backup = upgrade(getDataFolder().toPath().resolve("config.yml"), y, next);
             if (backup != null) getLogger().info("Config migrated to v3. Backup " + backup.getFileName());
+            if(suite!=null) suite.read(y);
             modes.putAll(next);
             maxReach = reach; burstLimit = burst; step = max; air = a; hits = h; window = w; ping = p;
             playersOnly = y.getBoolean("players-only");
@@ -107,25 +121,26 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     }
     public void onEnable() {
         saveDefaultConfig();
+        suite=new Suite(this);
         if (!configure()) { getServer().getPluginManager().disablePlugin(this); return; }
+        suite.start();
         getServer().getPluginManager().registerEvents(this,this);
         getServer().getScheduler().runTaskTimer(this,this::sample,1L,1L);
         CommandSender out = getServer().getConsoleSender();
         out.sendMessage("§4━━━━━━━━§c━━━━━━━━§6━━━━━━━━§e━━━━━━━━§f━━━━━━━━");
-        out.sendMessage("§c§l  ◈  Cr§f§lAntiCheat  §8/  §6PREMIUM §7v1.1.0");
+        out.sendMessage("§c§l  ◈  Cr§f§lAntiCheat  §8/  §6PREMIUM §7v"+getDescription().getVersion());
         out.sendMessage("§7  by §bXiero §8• §dRPG §8• §aONLINE");
         out.sendMessage("§7  "+getServer().getBukkitVersion()+" §8| §fJava "+Runtime.version().feature());
         status(out);
         out.sendMessage("§4━━━━━━━━§c━━━━━━━━§6━━━━━━━━§e━━━━━━━━§f━━━━━━━━");
     }
-    public void onDisable() { data.clear(); }
+    public void onDisable() { if(suite!=null) suite.close(); data.clear(); }
     private void status(CommandSender out) {
         for (Rule r : Rule.values()) {
             Mode m = modes.get(r);
             out.sendMessage("§8  ▸ §f"+r+"  "+(m==Mode.BLOCK?"§a":m==Mode.ALERT?"§e":"§7")+m);
         }
-        for (String name : List.of("MCPets","MythicMobs","packetevents","Vulcan","RayGuard","BotSentry","ExAntiCheat"))
-            out.sendMessage("§8  ▸ §b"+name+" §7"+(getServer().getPluginManager().isPluginEnabled(name)?"loaded":"absent"));
+        suite.status(out);
     }
     private boolean exempt(Player p) {
         return p.isDead() || p.getGameMode()==GameMode.CREATIVE || p.getGameMode()==GameMode.SPECTATOR
@@ -219,7 +234,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         if (s.next[i]<=tick) {
             s.next[i]=tick+40;
             String msg=PREFIX+"§f"+p.getName()+" §8• §c"+r+" §7"+info+" §8[§e"+mode+"§8]";
-            getLogger().info(ChatColor.stripColor(msg));
+            suite.log(ChatColor.stripColor(msg));
             for (Player staff : getServer().getOnlinePlayers())
                 if (staff.hasPermission("cranticheat.staff")) staff.sendMessage(msg);
         }
@@ -283,6 +298,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
 
     public boolean onCommand(CommandSender out, Command cmd, String label, String[] args) {
         if (!out.hasPermission("cranticheat.staff")) return true;
+        if (args.length>0 && suite.command(out,args)) return true;
         if (args.length==0 || args[0].equalsIgnoreCase("status")) { status(out); return true; }
         if (args.length==2 && args[0].equalsIgnoreCase("inspect")) {
             Player p=getServer().getPlayerExact(args[1]);
