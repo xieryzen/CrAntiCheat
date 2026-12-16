@@ -1,4 +1,4 @@
-# CrAntiCheat • Xiero • 1.1.0
+# CrAntiCheat • Xiero • 1.2.0-beta.1
 config-version: 3
 # 'off' (quote it) = disabled, alert = staff only, block = alert and correct/cancel
 fly: block
@@ -21,3 +21,7 @@ window-ticks: 100
 max-ping: 250
 # Players only prevents most RPG mob skills from triggering combat flags
 players-only: true
+antibot: true
+freecam: true
+esp: true
+xray: true
