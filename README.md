@@ -1,4 +1,4 @@
-# CrAntiCheat 1.1.0 Premium
+# CrAntiCheat 1.2.0-beta.1 Standalone • Build uji
 **Xiero** · Minecraft Java Edition · Paper · Roleplay RPG
 
 **Panduan cepat** · [Command](#command) · [Permission](#permission) · [Konfigurasi](#konfigurasi) · [Pemasangan](#pemasangan) · [Kompatibilitas](#kompatibilitas-dan-build)
@@ -6,6 +6,36 @@
 CrAntiCheat memeriksa gerakan dan serangan jarak dekat di server RPG. Kelima pemeriksaan memakai mode `block` pada instalasi baru. Plugin berjalan tanpa dependensi wajib.
 
 ## Command
+
+### Modul mandiri v1.2.0-beta.1
+
+Pasang hanya JAR dalam folder plugins. Tidak memerlukan plugin tambahan, koneksi lisensi maupun akses GitHub. Jangan memasang dua sistem rollback bersamaan. Semua aksi moderasi manual. Pantau MSPT di server uji sebelum produksi.
+
+| Command | Izin dengan awalan cranticheat. | Fungsi |
+|---|---|---|
+| `/crac menu` | staff | Membuka GUI. Admin dapat mengganti mode lima pemeriksaan dan menyalakan atau mematikan empat proteksi tambahan. Perubahan disimpan ke config.yml. |
+| `/crac help`, `/crac logs` | staff | Panduan dan 10 catatan terbaru dari buffer 100 notifikasi, tindakan moderasi dan perubahan GUI. Log juga masuk ke console. |
+| `/crac spec` | tools | Masuk spectator atau kembali ke lokasi dan mode asal. |
+| `/crac next` | tools | Berpindah ke pemain yang bisa dilihat dalam sesi spectator, termasuk lintas dunia. |
+| `/crac vanish` | tools | Sembunyi dari pemain tanpa izin tools sampai dimatikan atau keluar. Tidak menyamarkan pesan join, quit atau chat. |
+| `/crac invsee Alex`, `/crac endersee Alex` | tools | Salinan inventaris atau ender chest pemain online, hanya-baca. Buka ulang untuk memperbarui. |
+| `/crac kick Alex` | moderate | Memutus sesi pemain online. |
+| `/crac ban Alex`, `/crac tempban Alex 2h` | moderate | Blokir UUID pemain online permanen atau sementara. Satuan s, m, h atau d, maksimal 365 hari. |
+| `/crac mute Alex` | moderate | Memblokir chat Paper dan perintah pesan umum. Saluran chat khusus dan alias eksternal bisa berbeda. |
+| `/crac unban Alex`, `/crac unmute Alex` | moderate | Mencabut hukuman CrAntiCheat lewat nama atau UUID, termasuk offline. |
+
+Sanksi tersimpan di `plugins/CrAntiCheat/moderation.yml`. Hanya command unban dan unmute yang mencabut sanksi. Reset sesi tidak menghapus ban atau mute. Jaga backup file tersebut.
+
+### Proteksi tambahan
+
+Keempat opsi memakai nilai true atau false, default true juga saat upgrade. Tombol GUI mengubah logika internal.
+
+- `antibot` membatasi upaya pada tahap pre-login, 12 per IP dalam 10 detik, 5 per UUID dalam 30 detik dan 80 global dalam 5 detik. Berpotensi membatasi koneksi sah dari IP bersama. Pastikan proxy meneruskan alamat asli. Tidak melindungi jaringan dari DDoS.
+- `freecam` menolak klik kanan dan penghancuran blok terlalu jauh atau terhalang blok opak berdasarkan ray trace. Kamera pasif di sisi klien tetap mungkin digunakan.
+- `esp` menyembunyikan pemain tanpa garis pandang pada jarak 8–96 blok tiap 6 tick. Pemain glowing dikecualikan. Tab list dapat berubah. Tidak menyamarkan mob atau peti.
+- `xray` mengganti tampilan bijih tertutup dengan blok biasa setelah chunk dikirim. Area lokal 13 × 13 × 13, satu lapisan per tick per pemain dan maksimal 512 masker. Tidak mengubah blok dunia. Data chunk asli tetap dapat dibaca client. Untuk proteksi lebih kuat gunakan Anti-Xray bawaan Paper dan matikan opsi lokal jika terjadi konflik.
+
+### Pemeriksaan utama
 
 Perintah utama `/crac` memiliki alias `/cranticheat` untuk semua subcommand. Di konsol, hilangkan tanda `/`. Ganti `<pemain>` dengan nama lengkap pemain yang sedang online. Durasi berupa bilangan bulat **1–60 detik**.
 
@@ -24,9 +54,12 @@ Untuk dash, jalankan `crac grace Alex 3` dari konsol tepat sebelum skill aktif. 
 
 | Permission | Bawaan | Akses |
 |---|---|---|
+| `cranticheat.tools` | OP | Mewarisi staff. Memberi akses spectator, vanish, invsee dan endersee. |
+| `cranticheat.moderate` | OP | Mewarisi staff. Memberi akses kick, ban, tempban, mute dan pencabutan hukuman. |
+| `cranticheat.immune` | OP | Mencegah tindakan moderasi dan pemeriksaan inventaris oleh orang lain melalui CrAntiCheat. |
 | `cranticheat.staff` | OP | Menerima notifikasi dan memakai status serta inspect. |
 | `cranticheat.admin` | OP | Mewarisi staff dan membuka reload, grace, skill serta reset. |
-| `cranticheat.bypass` | Nonaktif | Melewati semua pemeriksaan CrAntiCheat. |
+| `cranticheat.bypass` | Nonaktif | Melewati pemeriksaan gerakan, combat dan dunia. Batas pre-login dan moderasi tetap berlaku. |
 | `cranticheat.flight` | Nonaktif | Melewati Fly dan pemeriksaan perpindahan bertahap. Batas satu langkah `max-step` tetap aktif. Izin ini tidak memberi kemampuan terbang. |
 | `cranticheat.reach.exempt` | Nonaktif | Melewati Reach saja. KillAura dan AutoAim tetap aktif. |
 
@@ -45,10 +78,10 @@ Edit `plugins/CrAntiCheat/config.yml`, jalankan `/crac reload` lalu periksa `/cr
 | `max-reach` | 4,5 | Jarak dari mata ke titik terdekat hitbox, rentang 3–64 blok. Tulis `4.5` di YAML. |
 | `combat-hits` | 4 | Ambang kejadian mencurigakan per jenis untuk KillAura dan AutoAim, rentang 2–30. Reach langsung berlaku. |
 | `window-ticks` | 100 | Jendela penghitungan kejadian combat, rentang 10–600 tick. |
-| `max-ping` | 250 | Semua pemeriksaan dilewati jika ping melebihi nilai ini, rentang 50–2000 ms. |
+| `max-ping` | 250 | Pemeriksaan movement dan combat dilewati jika ping melebihi nilai ini, rentang 50–2000 ms. |
 | `players-only` | `true` | Membatasi target combat ke pemain. Nilai `false` juga memeriksa entitas hidup lainnya. |
 
-**Batas v1.1.0** — pembaruan JAR masih manual. Perintah `/crac update` belum tersedia.
+**Batas v1.2.0-beta.1** — pembaruan JAR masih manual. Perintah `/crac update` belum tersedia.
 
 ## Migrasi
 
@@ -69,12 +102,12 @@ Upgrade dari v1.0.1 menambahkan reach dan burst-distance serta mencadangkan conf
 | reach | block | Langsung membatalkan serangan ketika jarak dari mata ke titik terdekat hitbox melebihi 4,5 blok. |
 | autoaim | block | Putaran pandangan besar dalam satu atau beberapa event yang berulang kali langsung mengarah presisi ke tengah badan atau mata target saat menyerang. |
 
-Tidak ada pemeriksaan CPS, auto-click atau memancing. Klik cepat tetap bisa menghasilkan peringatan bila arah serangan juga mencurigakan. Tidak ada ban, kick, pemindaian file pemain, deteksi merek client atau telemetri. Tidak ada modul Freecam karena hanya muncul sebagai contoh dalam diskusi.
+Tidak ada pemeriksaan CPS, auto-click atau memancing. Klik cepat tetap bisa menghasilkan peringatan bila arah serangan juga mencurigakan. Tidak ada ban otomatis dari pelanggaran combat atau gerakan.
 
 Mode per fitur memakai 'off', alert atau block. Block pada combat membatalkan hit yang memicu ambang. Untuk KillAura dan AutoAim, default 4 kejadian mencurigakan per jenis dalam 100 tick. Hanya hit langsung ke pemain secara default. players-only false memperluas target ke LivingEntity, berisiko pada skill mob dan hitbox khusus. Jarak pusat target di bawah 1,5 blok dilewati. Peringatan dibatasi per pemain per fitur setiap 40 tick. Hitungan bersifat sementara sampai keluar atau reload.
 
 ## Pet dan skill
-MCPets dan MythicMobs opsional. Status loaded hanya menandai plugin aktif. Deteksi mount memakai kendaraan/passenger Bukkit, tanpa API khusus kedua plugin. Gerakan saat berkendara dan 16 tick setelahnya dikecualikan. Combat tetap diperiksa. Izin terbang server, elytra, riptide, efek lompat, levitasi, slow falling, air dan tangga dipertimbangkan oleh cek fly. Ada jeda gerak setelah join, respawn, teleport dan velocity signifikan. Creative, spectator, bypass dan ping di atas max-ping dikecualikan.
+MCPets dan MythicMobs opsional.  Deteksi mount memakai kendaraan/passenger Bukkit, tanpa API khusus kedua plugin. Gerakan saat berkendara dan 16 tick setelahnya dikecualikan. Combat tetap diperiksa. Izin terbang server, elytra, riptide, efek lompat, levitasi, slow falling, air dan tangga dipertimbangkan oleh cek fly. Ada jeda gerak setelah join, respawn, teleport dan velocity signifikan. Creative, spectator, bypass dan ping di atas max-ping dikecualikan.
 
 Untuk dash atau pet virtual tanpa kendaraan Bukkit, jalankan perintah konsol crac grace NamaPemain 3 tepat sebelum skill. Ganti nama dengan pemain aktual dari sistem skill. Ulangi hanya selama skill sah aktif. Jangan berikan bypass global ke seluruh rank. Gerak bertahap, aim halus, kondisi lag dan plugin yang mengirim damage sebagai serangan langsung bisa menghasilkan deteksi terlewat atau peringatan keliru.
 
@@ -82,7 +115,6 @@ Untuk dash atau pet virtual tanpa kendaraan Bukkit, jalankan perintah konsol cra
 
 - cranticheat.reach.exempt melewati jangkauan saja. Default false. Untuk senjata RPG, sesuaikan max-reach (3–64) dengan jangkauan legal terpanjang atau atur izin kontekstual. Jarak didasarkan pada hitbox saat event terjadi tanpa rekonstruksi latensi.
 - burst-distance (4–128) mengatur batas perpindahan bertahap. Uji lintasan es, launch pad dan dash. Efek Speed dan walk speed tinggi dilewati oleh pemeriksaan bertahap, sedangkan max-step tetap berlaku.
-- /crac status juga mengecek keberadaan PacketEvents, Vulcan, BotSentry, ExAntiCheat dan RayGuard pada server lokal. Tidak ada hook, pemasangan otomatis atau perubahan konfigurasi eksternal. Modul bot, Xray dan freecam tidak disertakan. Hindari dua sistem koreksi gerakan bersamaan. BotSentry di proxy tidak terlihat dari backend.
 
 ## Kompatibilitas dan build
 | Paper | Java server | Verifikasi |
@@ -92,9 +124,16 @@ Untuk dash atau pet virtual tanpa kendaraan Bukkit, jalankan perintah konsol cra
 | 26.1 sampai 26.3 | 25 | Target kompatibilitas, belum diuji per versi |
 | 26.4 build 70 alpha | 25 | Kompilasi source terhadap API dengan ECJ 3.45.0, tanpa boot |
 
-API minimum 1.20, bytecode 17. JAR rilis dibangun dengan compiler JDK 21. 127 referensi metode dan field eksternal org.* sama pada hasil kompilasi API kedua ujung rentang. Ini bukan uji runtime. Tidak ada server live, MCPets, MythicMobs atau client mod yang dijalankan. Rentang versi server tidak menyediakan dukungan protokol lintas versi klien.
+API minimum 1.20, bytecode 17. JAR rilis dibangun dengan compiler JDK 21. Referensi metode dan field eksternal org.* sama pada hasil kompilasi API kedua ujung rentang. Ini bukan uji runtime. Tidak ada server live, MCPets, MythicMobs atau client mod yang dijalankan. Rentang versi server tidak menyediakan dukungan protokol lintas versi klien.
 
-Build ulang di Linux dengan JDK 21, bash, curl, sha256sum dan Python 3 melalui ./build.sh. Default memakai Spigot API 1.20.1 shaded build 66 dengan checksum terkunci. Jika diunduh dari GitHub tanpa izin eksekusi, gunakan `bash build.sh`. Hasil lokal identik dengan build Paper 196. Untuk memakai library Paper, set API_CP ke classpath absolut API dan dependensi yang dipisahkan tanda titik dua. Lihat TESTS.txt dan jalankan sha256sum -c SHA256SUMS.
+Gunakan Linux, JDK 21, bash, curl, unzip, zip dan Python 3. Jalankan `bash package.sh` untuk mengunduh dependensi dengan verifikasi SHA-256, menjalankan tes dan membuat paket di `dist/`. Untuk build offline dengan library server yang sudah tersedia, gunakan contoh berikut.
+
+```bash
+API_CP="$(find /srv/paper/libraries -name '*.jar' | paste -sd:)" bash build.sh
+sha256sum -c SHA256SUMS
+```
+
+Kode StaffSpectator diadaptasi dari CrSecure 1.0.14 karya Xiero. Tidak ada JAR vendor yang disertakan. Uji lokal mencakup logika murni dan metadata, tanpa menjalankan server.
 
 ## Uji penerimaan sebelum produksi
 1. Dengan pemain survival tanpa bypass, uji lompat, jatuh, berenang, tangga, elytra, knockback, portal, pearl, RTP resmi dan respawn. Periksa console serta /crac inspect.
@@ -102,3 +141,15 @@ Build ulang di Linux dengan JDK 21, bash, curl, sha256sum dan Python 3 melalui .
 3. Di arena uji privat, cek hover dan perpindahan mendadak tanpa teleport server. Pastikan koreksi tidak menempatkan pemain dalam blok. Gunakan mode alert bila ada konflik.
 4. Uji duel normal, ganti target, skill area, auto-fishing dan klik cepat. Periksa pembatalan hit di ambang dan pastikan serangan normal tetap masuk.
 5. Ulangi pada tiap build Paper tujuan. Jika ada error, catat versi Java, Paper, daftar plugin dan stack trace pertama.
+6. Uji GUI sebagai moderator dan admin, mode spectator lintas dimensi, pemulihan saat login, vanish, pembatalan interaksi inventaris, mute, unmute, tempban dan unban dengan akun uji. Periksa render bijih setelah ditambang, garis pandang, proxy dan performa saat ramai.
+
+## GitHub Releases
+
+Unduh dari [Releases](https://github.com/xieryzen/CrAntiCheat/releases). Pilih JAR dari versi yang dituju. File lama di root atau folder plugins repo adalah arsip v1.1.0. Untuk verifikasi unduh JAR, ZIP dan SHA256SUMS.txt dari rilis yang sama, lalu jalankan `sha256sum -c SHA256SUMS.txt`. Repo privat memerlukan akses GitHub.
+
+### Menerbitkan patch
+
+1. Ubah versi di resources/plugin.yml, misalnya `version: '1.2.0-beta.2'`. Gunakan `MAJOR.MINOR.PATCH` untuk stabil atau akhiran `-alpha.N`, `-beta.N`, `-rc.N` untuk uji.
+2. Tambahkan bagian `## 1.2.0-beta.2` dan catatan perubahan di awal CHANGELOG.md. Perbarui dokumentasi. Kirim perubahan bersamaan ke main.
+3. Actions menguji pull request dan push ke main. Hanya versi baru yang lolos pada main yang menghasilkan tag v, rilis dan aset. Versi yang sama tidak menimpa rilis. Untuk pengulangan setelah kegagalan, jalankan workflow manual dari main.
+4. Periksa tab Actions dan Releases. Prarilis tidak menggantikan rilis stabil terbaru. Server Minecraft tidak memasang versi secara otomatis.

@@ -1,4 +1,19 @@
 PASS plugin.yml
+PASS no external plugin dependency
+PASS moderation permission
+PASS reconnect rate
+PASS reconnect expiration
+PASS address flood
+PASS independent address
+PASS global threshold
+PASS global window expiration
+PASS temporary ban duration
+PASS invalid duration 0m
+PASS invalid duration 366d
+PASS invalid duration -3s
+PASS invalid duration 12x
+PASS spectator next visits distinct players
+PASS empty spectator pool
 PASS config.yml
 PASS all default modes block
 PASS legacy backup and custom settings

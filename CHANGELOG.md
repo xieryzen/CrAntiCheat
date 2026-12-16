@@ -1,3 +1,6 @@
+## 1.2.0-beta.1 Standalone • Build uji
+GUI kontrol internal, staf, moderasi, pre-login limiter, penyamaran lokal dan validasi interaksi blok. Tidak ada dependensi plugin tambahan.
+
 ## 1.1.0 Premium — Xiero
 Menambahkan Reach, deteksi perpindahan bertahap, pola hover naik-turun, pergantian tiga target dan putaran lintas tick. Tujuan rollback diperiksa di empat sudut. Menambahkan skill, reset, status plugin lokal dan migrasi skema 3.
 
