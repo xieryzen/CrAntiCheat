@@ -1,0 +1,26 @@
+name: CrAntiCheat
+version: '1.1.0'
+author: Xiero
+main: id.xiero.crac.CrAntiCheat
+api-version: '1.20'
+description: RPG movement and melee checks • Premium
+softdepend: [MCPets, MythicMobs]
+commands:
+  crac:
+    description: CrAntiCheat administration
+    aliases: [cranticheat]
+    usage: /crac status | reload | inspect <player> | grace <player> <seconds> | skill <player> <seconds> | reset <player>
+    permission: cranticheat.staff
+permissions:
+  cranticheat.staff:
+    default: op
+  cranticheat.admin:
+    default: op
+    children:
+      cranticheat.staff: true
+  cranticheat.bypass:
+    default: false
+  cranticheat.flight:
+    default: false
+  cranticheat.reach.exempt:
+    default: false

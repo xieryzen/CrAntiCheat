@@ -1,0 +1,23 @@
+# CrAntiCheat • Xiero • 1.1.0
+config-version: 3
+# 'off' (quote it) = disabled, alert = staff only, block = alert and correct/cancel
+fly: block
+teleport: block
+killaura: block
+autoaim: block
+reach: block
+# Eye to nearest hitbox point, in blocks
+max-reach: 4.5
+# Net horizontal displacement over five ticks
+burst-distance: 10.0
+# Maximum displacement per move event, in blocks
+max-step: 8.0
+# Consecutive unsupported ticks before correction
+air-ticks: 24
+# Suspicious melee events required within the window
+combat-hits: 4
+window-ticks: 100
+# Ignore noisy samples
+max-ping: 250
+# Players only prevents most RPG mob skills from triggering combat flags
+players-only: true
