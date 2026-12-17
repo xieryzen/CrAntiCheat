@@ -1,5 +1,5 @@
-# CrAntiCheat • Xiero • 1.2.0-beta.1
-config-version: 3
+# CrAntiCheat • Xiero • 1.2.0-beta.2
+config-version: 4
 # 'off' (quote it) = disabled, alert = staff only, block = alert and correct/cancel
 fly: block
 teleport: block
@@ -25,3 +25,16 @@ antibot: true
 freecam: true
 esp: true
 xray: true
+# Durations in seconds at 20 TPS. Only block mode starts a freeze.
+freeze:
+  enabled: true
+  fly: 3
+  teleport: 3
+  killaura: 5
+  autoaim: 5
+  reach: 3
+  repeat-seconds: 10
+  repeat-window-seconds: 60
+  kick: true
+  attempts: 6
+  interval-ticks: 6
