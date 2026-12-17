@@ -16,6 +16,25 @@ PASS spectator next visits distinct players
 PASS empty spectator pool
 PASS config.yml
 PASS all default modes block
+PASS alert and off never freeze
+PASS fly duration
+PASS overlap cannot extend hold
+PASS settle delay
+PASS rotation fall and jitter ignored
+PASS same tick flood counts once
+PASS no early kick
+PASS kick after six spaced attempts
+PASS velocity clears pending kick
+PASS repeat penalty
+PASS lag or grace
+PASS manual release
+PASS expired repeat window
+PASS aura hold
+PASS teleport hold
+PASS freeze without kick
+PASS freeze disabled
+PASS reject single-packet kick
+PASS v3 migration with backup
 PASS legacy backup and custom settings
 PASS legacy combat migration
 PASS one-time migration

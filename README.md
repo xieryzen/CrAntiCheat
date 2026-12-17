@@ -1,15 +1,36 @@
-# CrAntiCheat 1.2.0-beta.1 Standalone • Build uji
+# CrAntiCheat 1.2.0-beta.2 Standalone • Build uji
 **Xiero** · Minecraft Java Edition · Paper · Roleplay RPG
 
 **Panduan cepat** · [Command](#command) · [Permission](#permission) · [Konfigurasi](#konfigurasi) · [Pemasangan](#pemasangan) · [Kompatibilitas](#kompatibilitas-dan-build)
 
 CrAntiCheat memeriksa gerakan dan serangan jarak dekat di server RPG. Kelima pemeriksaan memakai mode `block` pada instalasi baru. Plugin berjalan tanpa dependensi wajib.
 
+## Auto Freeze dan Setback
+
+Mode `block` menahan pemain ketika Fly, Teleport, Reach, KillAura atau AutoAim melewati ambang. Fly mencoba mengembalikan pemain ke pijakan aman. Jika tidak tersedia, pemain didorong turun. Teleport ilegal dibatalkan. Serangan yang melanggar dibatalkan. Mode `alert` dan `off` tidak memicu freeze.
+
+Pemain mendapat peringatan. Gerak horizontal, lompatan, pukulan, peluncuran proyektil dan interaksi biasa ditahan. Kamera dan gerak turun tetap diizinkan. Diam sampai timer habis akan melepas pemain. Sistem menilai gerak yang diterima server, bukan niat pemain. Menahan tombol jalan juga bisa memicu kick. Tidak ada ban otomatis.
+
+| Opsi di bawah `freeze` | Default | Fungsi |
+|---|---|---|
+| `enabled` | true | Mengaktifkan freeze tanpa mengubah mode deteksi. |
+| `fly`, `teleport`, `reach` | 3 | Durasi per aturan dalam detik. |
+| `killaura`, `autoaim` | 5 | Durasi saat ambang combat tercapai. |
+| `repeat-seconds` | 10 | Durasi minimal pelanggaran berikutnya dalam satu sesi. |
+| `repeat-window-seconds` | 60 | Jendela pengulangan sejak freeze terakhir. |
+| `kick` | true | Bila false, pemain tetap tertahan tanpa kick. |
+| `attempts` | 6 | Jumlah upaya dalam satu freeze sebelum kick. |
+| `interval-ticks` | 6 | Jarak minimum antarhitungan. |
+
+Waktu memakai 20 tick per detik. Sepuluh tick awal tidak dihitung. Abaikan gerak horizontal di bawah 0,08 blok jika kenaikan juga di bawah 0,15 blok. Teleport resmi, velocity signifikan dan jeda tick di atas 150 ms mereset hitungan. Mount Bukkit dikecualikan. Jeda skill gerakan dan combat tetap terpisah. Gunakan `/crac inspect Alex` untuk melihat sisa tick dan jumlah upaya. `/crac unfreeze Alex` melepas tahanan dan membersihkan jendela pengulangan tanpa menghapus statistik. Upgrade skema 3 mencadangkan konfigurasi sebelum menambahkan skema 4.
+
+Uji dua skenario di staging. Setelah terdeteksi dan dikoreksi, berhenti sampai lepas tanpa kick. Ulangi pelanggaran lalu paksa gerakan berkali-kali dan periksa log. Uji pet, skill, teleport dan knockback sebelum produksi. Untuk kalibrasi awal, set `freeze.kick: false` melalui bagian YAML freeze.
+
 ## Command
 
-### Modul mandiri v1.2.0-beta.1
+### Modul mandiri v1.2.0-beta.2
 
-Pasang hanya JAR dalam folder plugins. Tidak memerlukan plugin tambahan, koneksi lisensi maupun akses GitHub. Jangan memasang dua sistem rollback bersamaan. Semua aksi moderasi manual. Pantau MSPT di server uji sebelum produksi.
+Pasang hanya JAR dalam folder plugins. Tidak memerlukan plugin tambahan, koneksi lisensi maupun akses GitHub. Jangan memasang dua sistem rollback bersamaan. Kick otomatis hanya berlaku untuk upaya gerak berulang selama freeze. Pantau MSPT di server uji sebelum produksi.
 
 | Command | Izin dengan awalan cranticheat. | Fungsi |
 |---|---|---|
@@ -46,6 +67,7 @@ Perintah utama `/crac` memiliki alias `/cranticheat` untuk semua subcommand. Di 
 | `/crac reload` | `cranticheat.admin` | Membaca ulang konfigurasi. Jika berhasil, seluruh data sesi dan jeda direset. Jika gagal, pengaturan lama tetap berlaku. | `/crac reload` |
 | `/crac grace <pemain> <detik>` | `cranticheat.admin` | Menjeda Fly dan Teleport sementara. Pemeriksaan combat tetap aktif. | `/crac grace Alex 3` |
 | `/crac skill <pemain> <detik>` | `cranticheat.admin` | Menjeda KillAura, AutoAim dan Reach sementara. Pemeriksaan gerak tetap aktif. | `/crac skill Alex 2` |
+| `/crac unfreeze <pemain>` | `cranticheat.admin` | Melepas freeze tanpa menghapus statistik. | `/crac unfreeze Alex` |
 | `/crac reset <pemain>` | `cranticheat.admin` | Menghapus data sesi satu pemain, termasuk jumlah pelanggaran dan semua jeda. | `/crac reset Alex` |
 
 Untuk dash, jalankan `crac grace Alex 3` dari konsol tepat sebelum skill aktif. Untuk serangan area yang tercatat sebagai pukulan biasa, gunakan `crac skill Alex 2` hanya selama efek berlangsung. Gunakan nama pemain dari sistem skill tepercaya. Jeda yang lebih pendek tidak memperpendek jeda aktif untuk jenis yang sama.
@@ -81,7 +103,7 @@ Edit `plugins/CrAntiCheat/config.yml`, jalankan `/crac reload` lalu periksa `/cr
 | `max-ping` | 250 | Pemeriksaan movement dan combat dilewati jika ping melebihi nilai ini, rentang 50–2000 ms. |
 | `players-only` | `true` | Membatasi target combat ke pemain. Nilai `false` juga memeriksa entitas hidup lainnya. |
 
-**Batas v1.2.0-beta.1** — pembaruan JAR masih manual. Perintah `/crac update` belum tersedia.
+**Batas v1.2.0-beta.2** — pembaruan JAR masih manual. Perintah `/crac update` belum tersedia.
 
 ## Migrasi
 
@@ -149,7 +171,7 @@ Unduh dari [Releases](https://github.com/xieryzen/CrAntiCheat/releases). Pilih J
 
 ### Menerbitkan patch
 
-1. Ubah versi di resources/plugin.yml, misalnya `version: '1.2.0-beta.2'`. Gunakan `MAJOR.MINOR.PATCH` untuk stabil atau akhiran `-alpha.N`, `-beta.N`, `-rc.N` untuk uji.
-2. Tambahkan bagian `## 1.2.0-beta.2` dan catatan perubahan di awal CHANGELOG.md. Perbarui dokumentasi. Kirim perubahan bersamaan ke main.
+1. Ubah versi di resources/plugin.yml, misalnya `version: '1.2.0-beta.3'`. Gunakan `MAJOR.MINOR.PATCH` untuk stabil atau akhiran `-alpha.N`, `-beta.N`, `-rc.N` untuk uji.
+2. Tambahkan bagian `## 1.2.0-beta.3` dan catatan perubahan di awal CHANGELOG.md. Perbarui dokumentasi. Kirim perubahan bersamaan ke main.
 3. Actions menguji pull request dan push ke main. Hanya versi baru yang lolos pada main yang menghasilkan tag v, rilis dan aset. Versi yang sama tidak menimpa rilis. Untuk pengulangan setelah kegagalan, jalankan workflow manual dari main.
 4. Periksa tab Actions dan Releases. Prarilis tidak menggantikan rilis stabil terbaru. Server Minecraft tidak memasang versi secara otomatis.

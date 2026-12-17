@@ -1,3 +1,9 @@
+## 1.2.0-beta.2 • Auto Freeze & Setback
+- Freeze setelah pelanggaran mode block, dengan peringatan kepada pemain dan staf.
+- Kick setelah enam upaya gerak terpisah dalam satu freeze. Tanpa ban otomatis.
+- Pengaturan durasi, toleransi koreksi posisi, dan perintah admin `/crac unfreeze <pemain>`.
+- Cadangan otomatis dan migrasi konfigurasi ke skema 4.
+
 ## 1.2.0-beta.1 Standalone • Build uji
 GUI kontrol internal, staf, moderasi, pre-login limiter, penyamaran lokal dan validasi interaksi blok. Tidak ada dependensi plugin tambahan.
 
