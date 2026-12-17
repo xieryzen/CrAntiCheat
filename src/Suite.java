@@ -166,7 +166,7 @@ final class Suite implements Listener {
         String op=a[0].toLowerCase(Locale.ROOT);
         try{
             if(op.equals("help")){
-                out.sendMessage(RED+"menu | status | logs | inspect <player> | reload | reset <player> | grace/skill <player> <seconds>");
+                out.sendMessage(RED+"menu | status | logs | unfreeze <player> | inspect <player> | reload | reset <player> | grace/skill <player> <seconds>");
                 out.sendMessage(RED+"spec | next | vanish | invsee/endersee <player>");
                 out.sendMessage(RED+"kick/ban/unban/mute/unmute <player> | tempban <player> <30m|1h|7d>");
             }else if(op.equals("logs")){

@@ -20,6 +20,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     enum Rule { FLY, TELEPORT, KILLAURA, AUTOAIM, REACH }
     static final class State {
         final Checks checks = new Checks();
+        final Freeze freeze=new Freeze();
         final long[] next = new long[Rule.values().length];
         final int[] counts = new int[Rule.values().length];
         Location previous, floor;
@@ -34,7 +35,8 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     private final Map<UUID,State> data = new HashMap<>();
     private final EnumMap<Rule,Mode> modes = new EnumMap<>(Rule.class);
     private Suite suite;
-    private long tick;
+    private long tick,lastSampleTime;
+    private Freeze.Policy policy;
     Mode mode(Rule rule) {return modes.get(rule);}
     boolean change(Rule rule, Mode mode) {
         try {
@@ -61,7 +63,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         return n;
     }
     static Path upgrade(Path file, YamlConfiguration y, EnumMap<Rule,Mode> next) throws java.io.IOException {
-        if (y.getInt("config-version") >= 3) return null;
+        if (y.getInt("config-version") >= 4) return null;
         boolean legacy = !y.contains("config-version");
         Path backup = Files.createTempFile(file.getParent(), "config-backup-", ".bak");
         Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
@@ -74,7 +76,8 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         if (!y.contains("reach")) y.set("reach","block");
         if (!y.contains("max-reach")) y.set("max-reach",4.5);
         if (!y.contains("burst-distance")) y.set("burst-distance",10.0);
-        y.set("config-version", 3);
+        Freeze.Policy.defaults(y);
+        y.set("config-version", 4);
         Path temp = Files.createTempFile(file.getParent(), "config-", ".tmp");
         try {
             y.save(temp.toFile());
@@ -106,9 +109,11 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
             double reach = y.getDouble("max-reach",4.5), burst = y.getDouble("burst-distance",10.0);
             if (!(reach>=3 && reach<=64 && burst>=4 && burst<=128))
                 throw new IllegalArgumentException("max-reach / burst-distance");
+            var validated = new Freeze.Policy(y);
             Path backup = upgrade(getDataFolder().toPath().resolve("config.yml"), y, next);
-            if (backup != null) getLogger().info("Config migrated to v3. Backup " + backup.getFileName());
+            if (backup != null) getLogger().info("Config migrated to v4. Backup " + backup.getFileName());
             if(suite!=null) suite.read(y);
+            policy=validated;
             modes.putAll(next);
             maxReach = reach; burstLimit = burst; step = max; air = a; hits = h; window = w; ping = p;
             playersOnly = y.getBoolean("players-only");
@@ -141,6 +146,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
             out.sendMessage("§8  ▸ §f"+r+"  "+(m==Mode.BLOCK?"§a":m==Mode.ALERT?"§e":"§7")+m);
         }
         suite.status(out);
+        out.sendMessage(PREFIX+"Freeze="+policy.enabled+" kick="+policy.kick+" attempts="+policy.threshold);
     }
     private boolean exempt(Player p) {
         return p.isDead() || p.getGameMode()==GameMode.CREATIVE || p.getGameMode()==GameMode.SPECTATOR
@@ -195,9 +201,28 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     }
     private void sample() {
         tick++;
+        long now=System.nanoTime();
+        boolean lag=now-lastSampleTime>150_000_000L;
+        lastSampleTime=now;
         for (Player p : getServer().getOnlinePlayers()) {
             State s = state(p);
-            if (p.isInsideVehicle() || p.getVehicle()!=null) { s.reset(tick+16); continue; }
+            if (p.isInsideVehicle() || p.getVehicle()!=null) { s.freeze.release();s.reset(tick+16);continue; }
+            if(s.freeze.active(tick)){
+                if(exempt(p))s.freeze.release();
+                else {
+                    if(lag)s.freeze.quiet(tick,12);
+                    if(s.freeze.pending){
+                        s.freeze.pending=false;
+                        if(!lag && tick>=s.until && !flight(p)){
+                            String msg=PREFIX+"§c"+p.getName()+" §7kick • "+s.freeze.cause+" • attempts="+s.freeze.attempts;
+                            suite.log(ChatColor.stripColor(msg));
+                            for(Player viewer:Bukkit.getOnlinePlayers())if(viewer.hasPermission("cranticheat.staff"))viewer.sendMessage(msg);
+                            p.kickPlayer("CrAntiCheat • Cheat detected ("+s.freeze.cause+") • Repeated movement while frozen");
+                        }
+                    }
+                    continue;
+                }
+            }
             if (modes.get(Rule.FLY)==Mode.OFF || tick<s.until) continue;
             if (exempt(p) || flight(p)) { s.reset(tick); continue; }
             Location here = p.getLocation();
@@ -229,11 +254,19 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     private boolean flag(Player p, State s, Rule r, String info) {
         Mode mode = modes.get(r);
         if (mode==Mode.OFF) return false;
+        int seconds=0;
+        if(!p.isInsideVehicle() && p.getVehicle()==null && !exempt(p)){
+            seconds=s.freeze.start(tick,r,mode,policy);
+            if(seconds>0){
+                s.checks.land();s.checks.clearTravel();s.previous=null;s.snap=-100;
+                p.sendMessage(PREFIX+"§cFrozen "+seconds+"s • "+r+(policy.kick?" §eStop moving to avoid a kick.":""));
+            }
+        }
         int i=r.ordinal();
         s.counts[i]++;
-        if (s.next[i]<=tick) {
+        if (seconds>0 || s.next[i]<=tick) {
             s.next[i]=tick+40;
-            String msg=PREFIX+"§f"+p.getName()+" §8• §c"+r+" §7"+info+" §8[§e"+mode+"§8]";
+            String msg=PREFIX+"§f"+p.getName()+" §8• §c"+r+" §7"+info+" §8[§e"+mode+"§8]"+(seconds>0?" §cFreeze "+seconds+"s":"");
             suite.log(ChatColor.stripColor(msg));
             for (Player staff : getServer().getOnlinePlayers())
                 if (staff.hasPermission("cranticheat.staff")) staff.sendMessage(msg);
@@ -247,6 +280,18 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         State s=state(p);
         Location a=e.getFrom(), b=e.getTo();
         if (a.getWorld()!=b.getWorld()) return;
+        if(locked(p)){
+            double dx=b.getX()-a.getX(),dy=b.getY()-a.getY(),dz=b.getZ()-a.getZ();
+            if(dx!=0 || dy>0 || dz!=0){
+                boolean stable=tick>=s.until && !flight(p) && System.nanoTime()-lastSampleTime<150_000_000L;
+                s.freeze.attempt(tick,dx,dy,dz,stable,policy);
+                if(dy<0){
+                    Location down=a.clone();down.setY(b.getY());down.setYaw(b.getYaw());down.setPitch(b.getPitch());
+                    e.setTo(down);
+                }else e.setCancelled(true);
+            }
+            return;
+        }
         if ((a.getYaw()!=b.getYaw() || a.getPitch()!=b.getPitch()) &&
             s.checks.turns(tick,a.getYaw(),a.getPitch(),b.getYaw(),b.getPitch())) s.snap=tick;
         if (modes.get(Rule.TELEPORT)==Mode.OFF || tick<s.until || a.distanceSquared(b)==0) return;
@@ -263,6 +308,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void melee(EntityDamageByEntityEvent e) {
+        if(e.getDamager() instanceof Player actor && locked(actor)){e.setCancelled(true);return;}
         if (e.getCause()!=EntityDamageEvent.DamageCause.ENTITY_ATTACK ||
             !(e.getDamager() instanceof Player p) || !(e.getEntity() instanceof LivingEntity target)
             || (playersOnly && !(target instanceof Player)) || exempt(p) || target.getWorld()!=p.getWorld()) return;
@@ -283,17 +329,37 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         if ((result&1)!=0) enforce(e, flag(p,s,Rule.KILLAURA,"angle="+Math.round(angle)));
         if ((result&2)!=0) enforce(e, flag(p,s,Rule.AUTOAIM,"snap"));
     }
+    private boolean locked(Player p){
+        State s=data.get(p.getUniqueId());
+        return s!=null && s.freeze.active(tick) && !p.isInsideVehicle() && !exempt(p);
+    }
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void interactFrozen(PlayerInteractEvent e){
+        if(e.getAction()!=org.bukkit.event.block.Action.PHYSICAL && locked(e.getPlayer()))e.setCancelled(true);
+    }
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void mineFrozen(org.bukkit.event.block.BlockBreakEvent e){if(locked(e.getPlayer()))e.setCancelled(true);}
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void placeFrozen(org.bukkit.event.block.BlockPlaceEvent e){if(locked(e.getPlayer()))e.setCancelled(true);}
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void entityFrozen(PlayerInteractEntityEvent e){if(locked(e.getPlayer()))e.setCancelled(true);}
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void bowFrozen(EntityShootBowEvent e){if(e.getEntity() instanceof Player p && locked(p))e.setCancelled(true);}
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void launchFrozen(ProjectileLaunchEvent e){if(e.getEntity().getShooter() instanceof Player p && locked(p))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void tp(PlayerTeleportEvent e) { State s=state(e.getPlayer());
-        s.reset(tick+10);
+        s.reset(tick+10);s.freeze.quiet(tick,10);
         s.snap=-100;
         s.checks.resetTurn(); }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void velocity(PlayerVelocityEvent e) {
-        if (e.getVelocity().lengthSquared()>.09) state(e.getPlayer()).reset(tick+14);
+        if(e.getVelocity().lengthSquared()>.09){
+            State s=state(e.getPlayer());s.reset(tick+14);s.freeze.quiet(tick,14);
+        }
     }
-    @EventHandler public void respawn(PlayerRespawnEvent e) { state(e.getPlayer()).reset(tick+30); }
-    @EventHandler public void join(PlayerJoinEvent e) { state(e.getPlayer()).reset(tick+30); }
+    @EventHandler public void respawn(PlayerRespawnEvent e) { state(e.getPlayer()).freeze.release();state(e.getPlayer()).reset(tick+30); }
+    @EventHandler public void join(PlayerJoinEvent e) { state(e.getPlayer()).freeze.release();state(e.getPlayer()).reset(tick+30); }
     @EventHandler public void quit(PlayerQuitEvent e) { data.remove(e.getPlayer().getUniqueId()); }
 
     public boolean onCommand(CommandSender out, Command cmd, String label, String[] args) {
@@ -305,10 +371,17 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
             if (p==null) { out.sendMessage(PREFIX+"Player offline"); return true; }
             State s=state(p);
             out.sendMessage(PREFIX+p.getName()+" mount="+p.isInsideVehicle()+" grace="+Math.max(0,s.until-tick)+"t skill="+Math.max(0,s.skillUntil-tick)+"t ping="+p.getPing());
+            out.sendMessage(PREFIX+"Freeze="+Math.max(0,s.freeze.end-tick)+"t attempts="+s.freeze.attempts+"/"+policy.threshold);
             for (Rule r : Rule.values()) out.sendMessage(PREFIX+r+" "+s.counts[r.ordinal()]);
             return true;
         }
         if (!out.hasPermission("cranticheat.admin")) { out.sendMessage(PREFIX+"Admin only"); return true; }
+        if(args.length==2 && args[0].equalsIgnoreCase("unfreeze")){
+            Player p=getServer().getPlayerExact(args[1]);
+            if(p==null){out.sendMessage(PREFIX+"Player offline");return true;}
+            State s=state(p);s.freeze.release();s.freeze.last=-100000;s.reset(tick+10);
+            suite.log(out.getName()+" released "+p.getName());out.sendMessage(PREFIX+"Released "+p.getName());return true;
+        }
         if (args.length==1 && args[0].equalsIgnoreCase("reload")) {
             out.sendMessage(PREFIX+(configure()?"§aReloaded":"§cInvalid config, previous settings retained"));
             return true;
