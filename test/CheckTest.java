@@ -12,7 +12,64 @@ public final class CheckTest {
         if (!ok) throw new AssertionError(label);
         System.out.println("PASS "+label);
     }
+    static byte[] fixture(String name,String v)throws Exception{
+        var out=new java.io.ByteArrayOutputStream();
+        try(var jar=new java.util.jar.JarOutputStream(out)){
+            jar.putNextEntry(new java.util.jar.JarEntry("plugin.yml"));
+            jar.write(("name: "+name+"\nmain: "+Updates.MAIN+"\nversion: '"+v+"'\nauthor: Xiero\n").getBytes());
+            jar.putNextEntry(new java.util.jar.JarEntry("id/xiero/crac/CrAntiCheat.class"));
+            try(var cls=CrAntiCheat.class.getResourceAsStream("CrAntiCheat.class")){cls.transferTo(jar);}
+        }
+        return out.toByteArray();
+    }
+    static void updater()throws Exception{
+        var y=new YamlConfiguration();
+        verify(Updates.Options.parse(y,"1.2.0-beta.3").beta()&&!Updates.Options.parse(y,"1.2.0").beta(),"channel auto");
+        verify(java.util.Arrays.compare(Updates.version("1.2.0-beta.10"),Updates.version("1.2.0-beta.9"))>0,"numeric beta order");
+        verify(Updates.select("[{\"tag_name\":\"v2.0.0-beta.1\",\"draft\":false,\"prerelease\":true}]","1.2.0",false)==null,"stable skips beta");
+        verify(!Updates.allowed(java.net.URI.create("https://github.com.example.com"))&&!Updates.allowed(java.net.URI.create("http://github.com")),"redirect restrictions");
+        Path dir=Files.createTempDirectory("crac-test").toRealPath();
+        try{
+            Path data=Files.createDirectory(dir.resolve("CrAntiCheat")),folder=dir.resolve("update"),original=dir.resolve("custom.jar");
+            Files.write(original,fixture("CrAntiCheat","1.1.0"));
+            Files.writeString(data.resolve("config.yml"),"fly: block");
+            Files.writeString(data.resolve("moderation.yml"),"test: true");
+            for(String name:new String[]{"Other","CrAntiCheat"}){
+                byte[] bytes=fixture(name,"1.2.0");
+                String hash=Updates.sha(bytes), file="CrAntiCheat-1.2.0.jar";
+                byte[] sums=(hash+"  "+file+"\n").getBytes();
+                var r=new Updates.Release("1.2.0",new Updates.Asset(file,"",hash,bytes.length),new Updates.Asset("SHA256SUMS.txt","",Updates.sha(sums),sums.length));
+                if(name.equals("Other")){
+                    try{Updates.stage(dir,data,folder,"1.1.0",r,bytes,sums);throw new AssertionError();}
+                    catch(java.io.IOException e){verify(!Files.exists(folder.resolve("custom.jar")),"reject wrong plugin");}
+                    continue;
+                }
+                bytes[0]^=1;
+                try{Updates.stage(dir,data,folder,"1.1.0",r,bytes,sums);throw new AssertionError();}
+                catch(java.io.IOException e){verify(!Files.exists(data.resolve("backups")),"reject damaged jar before backup");}
+                bytes[0]^=1;
+                Path dest=Updates.stage(dir,data,folder,"1.1.0",r,bytes,sums);
+                verify(Updates.identity(original).equals("1.1.0")&&Updates.identity(dest).equals("1.2.0")&&dest.equals(folder.resolve("custom.jar")),"restart staging preserves original");
+                try(var list=Files.list(data.resolve("backups"))){
+                    Path backup=list.findFirst().orElseThrow();
+                    for(Path src:java.util.List.of(original,data.resolve("config.yml"),data.resolve("moderation.yml")))
+                        verify(Files.mismatch(src,backup.resolve(src.getFileName()))==-1,"backup "+src.getFileName());
+                }
+                try{Updates.stage(dir,data,folder,"1.1.0",r,bytes,sums);throw new AssertionError();}
+                catch(java.io.IOException e){verify(Updates.sha(Files.readAllBytes(dest)).equals(hash),"pending conflict preserved");}
+            }
+        }finally{
+            try(var walk=Files.walk(dir)){for(Path p:walk.sorted(java.util.Comparator.reverseOrder()).toList())Files.delete(p);}
+        }
+        var c=new Checks();UUID id=UUID.randomUUID();
+        for(int i=0;i<10;i++)if(c.tracking(i*5,id,0,0,0,100,4))throw new AssertionError();
+        verify(!c.tracking(50,id,0,5,0,100,4),"stationary precision ignored");
+        c.tracking(55,id,0,10,0,100,4);c.tracking(60,id,0,15,0,100,4);
+        verify(c.tracking(65,id,0,20,0,100,4),"repeated precise tracking");
+        verify(!c.tracking(70,UUID.randomUUID(),0,25,0,100,4),"target change resets tracking");
+    }
     public static void main(String[] args) throws Exception {
+        updater();
         var meta = new PluginDescriptionFile(new FileInputStream("resources/plugin.yml"));
         verify(meta.getAuthors().equals(java.util.List.of("Xiero")) &&
             meta.getMain().equals(CrAntiCheat.class.getName()) && meta.getCommands().containsKey("crac"),"plugin.yml");
@@ -92,7 +149,7 @@ public final class CheckTest {
         y.save(config.toFile());
         var previous=CrAntiCheat.upgrade(config,y,modes);
         y.load(config.toFile());
-        verify(y.getInt("freeze.attempts")==6 && y.getInt("config-version")==4 && !Files.readString(previous).contains("freeze:"),"v3 migration with backup");
+        verify(y.getInt("freeze.attempts")==6 && y.getInt("config-version")==5 && !Files.readString(previous).contains("freeze:"),"v3 migration with backup");
         Files.delete(previous);
         y.set("config-version",null);
         y.set("combat-hits",6);
@@ -117,7 +174,7 @@ public final class CheckTest {
         y.save(oldFile.toFile());
         Path backup2=CrAntiCheat.upgrade(oldFile,y,modes);
         y.load(oldFile.toFile());
-        verify(y.getString("autoaim").equals("alert") && y.getInt("config-version")==4,"v2 keeps customized modes");
+        verify(y.getString("autoaim").equals("alert") && y.getInt("config-version")==5,"v2 keeps customized modes");
         verify(y.getString("reach").equals("block") && y.getDouble("max-reach")==4.5 && y.getDouble("burst-distance")==10,"v2 adds reach and burst defaults");
         Files.delete(oldFile); Files.delete(backup2); Files.delete(tmp);
         modes.put(Rule.AUTOAIM,Mode.BLOCK);
