@@ -1,4 +1,4 @@
-# CrAntiCheat 1.2.0-beta.2 Standalone • Build uji
+# CrAntiCheat 1.2.0-beta.3 Standalone • Build uji
 **Xiero** · Minecraft Java Edition · Paper · Roleplay RPG
 
 **Panduan cepat** · [Command](#command) · [Permission](#permission) · [Konfigurasi](#konfigurasi) · [Pemasangan](#pemasangan) · [Kompatibilitas](#kompatibilitas-dan-build)
@@ -22,13 +22,13 @@ Pemain mendapat peringatan. Gerak horizontal, lompatan, pukulan, peluncuran proy
 | `attempts` | 6 | Jumlah upaya dalam satu freeze sebelum kick. |
 | `interval-ticks` | 6 | Jarak minimum antarhitungan. |
 
-Waktu memakai 20 tick per detik. Sepuluh tick awal tidak dihitung. Abaikan gerak horizontal di bawah 0,08 blok jika kenaikan juga di bawah 0,15 blok. Teleport resmi, velocity signifikan dan jeda tick di atas 150 ms mereset hitungan. Mount Bukkit dikecualikan. Jeda skill gerakan dan combat tetap terpisah. Gunakan `/crac inspect Alex` untuk melihat sisa tick dan jumlah upaya. `/crac unfreeze Alex` melepas tahanan dan membersihkan jendela pengulangan tanpa menghapus statistik. Upgrade skema 3 mencadangkan konfigurasi sebelum menambahkan skema 4.
+Waktu memakai 20 tick per detik. Sepuluh tick awal tidak dihitung. Abaikan gerak horizontal di bawah 0,08 blok jika kenaikan juga di bawah 0,15 blok. Teleport resmi, velocity signifikan dan jeda tick di atas 150 ms mereset hitungan. Mount Bukkit dikecualikan. Jeda skill gerakan dan combat tetap terpisah. Gunakan `/crac inspect Alex` untuk melihat sisa tick dan jumlah upaya. `/crac unfreeze Alex` melepas tahanan dan membersihkan jendela pengulangan tanpa menghapus statistik. Migrasi ke skema 5 mencadangkan config lama.
 
 Uji dua skenario di staging. Setelah terdeteksi dan dikoreksi, berhenti sampai lepas tanpa kick. Ulangi pelanggaran lalu paksa gerakan berkali-kali dan periksa log. Uji pet, skill, teleport dan knockback sebelum produksi. Untuk kalibrasi awal, set `freeze.kick: false` melalui bagian YAML freeze.
 
 ## Command
 
-### Modul mandiri v1.2.0-beta.2
+### Modul mandiri v1.2.0-beta.3
 
 Pasang hanya JAR dalam folder plugins. Tidak memerlukan plugin tambahan, koneksi lisensi maupun akses GitHub. Jangan memasang dua sistem rollback bersamaan. Kick otomatis hanya berlaku untuk upaya gerak berulang selama freeze. Pantau MSPT di server uji sebelum produksi.
 
@@ -103,7 +103,35 @@ Edit `plugins/CrAntiCheat/config.yml`, jalankan `/crac reload` lalu periksa `/cr
 | `max-ping` | 250 | Pemeriksaan movement dan combat dilewati jika ping melebihi nilai ini, rentang 50–2000 ms. |
 | `players-only` | `true` | Membatasi target combat ke pemain. Nilai `false` juga memeriksa entitas hidup lainnya. |
 
-**Batas v1.2.0-beta.2** — pembaruan JAR masih manual. Perintah `/crac update` belum tersedia.
+### Auto update
+
+Dari beta.2 atau lebih lama, matikan server, cadangkan data dan ganti JAR lama dengan satu JAR beta.3. Nyalakan server. Pemeriksaan pertama berjalan setelah 100 tick (sekitar 5 detik pada 20 TPS), kemudian setiap 6 jam. Proses jaringan berjalan asinkron. Server tidak direstart otomatis.
+
+```yaml
+auto-update:
+  enabled: true
+  download: true
+  channel: auto
+  interval-hours: 6
+```
+
+`auto` mengikuti rilis stabil untuk versi stabil dan mengizinkan semua prarilis untuk versi uji. `beta` mencakup alpha, beta, rc dan stabil. `stable` hanya stabil. Interval 1–168 jam. Pilih `download: false` untuk pemeriksaan saja atau `enabled: false` untuk menonaktifkan updater. Gunakan `/crac reload` setelah mengubah config.
+
+| Perintah | Izin | Fungsi |
+|---|---|---|
+| `/crac update status` | cranticheat.staff | Versi aktif, kanal dan hasil terakhir |
+| `/crac update check` | cranticheat.admin | Periksa tanpa mengunduh |
+| `/crac update download` | cranticheat.admin | Unduh dan siapkan pembaruan sekali meski download otomatis nonaktif |
+
+Updater memeriksa 30 rilis publik terakhir dari xieryzen/CrAntiCheat melalui HTTPS, ID repo, penerbit dan pengunggah GitHub Actions, batas ukuran, digest SHA-256 API untuk JAR dan SHA256SUMS.txt, isi checksum, nama, kelas utama, author dan versi plugin. Kepercayaan tetap bergantung pada GitHub dan workflow repo. Belum ada tanda tangan digital independen. Repo privat, akses dibatasi, aset tidak lengkap atau verifikasi gagal menghentikan pembaruan.
+
+Backup berisi JAR aktif, checksum JAR, config.yml dan moderation.yml bila tersedia di `plugins/CrAntiCheat/backups/<versi>-<id>/`. Paper memuat pengganti dari folder update (default `plugins/update/`) pada restart penuh berikutnya. Nama file dipertahankan. Periksa versi dengan `/crac status`. File pending tidak ditimpa. Menonaktifkan updater tidak membatalkan file pending.
+
+Untuk rollback, matikan server, keluarkan JAR CrAntiCheat pending dari folder update, pulihkan satu JAR lama dan config yang sesuai dari backup, atur `auto-update.enabled` ke false sebelum start. Pulihkan moderation.yml hanya bila perlu agar perubahan moderasi baru tetap tersimpan. Backup tidak dihapus otomatis.
+
+### Pet dan AutoAim
+
+Saat memakai kendaraan Bukkit dan selama 30 tick setelah turun, CrAntiCheat memulihkan tampilan blok yang disamarkan dan menjeda cek garis pandang interaksi. Batas jarak 7 blok tetap berlaku jika Freecam aktif. Gunakan `/crac grace <pemain> <detik>` untuk pet virtual yang tidak tercatat sebagai kendaraan. Uji naik dan turun MCPets di area bijih serta interaksi blok. AutoAim juga mengukur arah ke mata atau pusat badan target yang sama dengan galat maksimal 0,35° setelah perubahan arah minimal 3° antarserangan. Deteksi bersifat heuristik. Uji PvP normal dan pelacakan otomatis sebelum produksi.
 
 ## Migrasi
 
@@ -171,7 +199,7 @@ Unduh dari [Releases](https://github.com/xieryzen/CrAntiCheat/releases). Pilih J
 
 ### Menerbitkan patch
 
-1. Ubah versi di resources/plugin.yml, misalnya `version: '1.2.0-beta.3'`. Gunakan `MAJOR.MINOR.PATCH` untuk stabil atau akhiran `-alpha.N`, `-beta.N`, `-rc.N` untuk uji.
-2. Tambahkan bagian `## 1.2.0-beta.3` dan catatan perubahan di awal CHANGELOG.md. Perbarui dokumentasi. Kirim perubahan bersamaan ke main.
+1. Ubah versi di resources/plugin.yml, misalnya `version: '1.2.0-beta.4'`. Gunakan `MAJOR.MINOR.PATCH` untuk stabil atau akhiran `-alpha.N`, `-beta.N`, `-rc.N` untuk uji.
+2. Tambahkan bagian `## 1.2.0-beta.4` dan catatan perubahan di awal CHANGELOG.md. Perbarui dokumentasi. Kirim perubahan bersamaan ke main.
 3. Actions menguji pull request dan push ke main. Hanya versi baru yang lolos pada main yang menghasilkan tag v, rilis dan aset. Versi yang sama tidak menimpa rilis. Untuk pengulangan setelah kegagalan, jalankan workflow manual dari main.
-4. Periksa tab Actions dan Releases. Prarilis tidak menggantikan rilis stabil terbaru. Server Minecraft tidak memasang versi secara otomatis.
+4. Periksa tab Actions dan Releases. Prarilis tidak menggantikan rilis stabil terbaru. Updater beta.3+ menyiapkan versi yang sesuai untuk restart berikutnya.

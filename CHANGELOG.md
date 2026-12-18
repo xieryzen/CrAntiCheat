@@ -1,3 +1,9 @@
+## 1.2.0-beta.3 • Auto Update
+- Unduhan otomatis, validasi SHA-256 dan identitas JAR, backup, lalu pemasangan saat restart berikutnya. Pasang beta.3 manual sekali dari beta.2.
+- Perintah /crac update status, check dan download. Migrasi konfigurasi ke skema 5.
+- Masking blok dan cek garis pandang interaksi dijeda selama mount Bukkit dan 30 tick setelah turun. Batas jarak tetap berlaku.
+- AutoAim juga memeriksa pelacakan presisi berulang dalam pertarungan jarak dekat.
+
 ## 1.2.0-beta.2 • Auto Freeze & Setback
 - Freeze setelah pelanggaran mode block, dengan peringatan kepada pemain dan staf.
 - Kick setelah enam upaya gerak terpisah dalam satu freeze. Tanpa ban otomatis.

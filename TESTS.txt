@@ -1,3 +1,17 @@
+PASS channel auto
+PASS numeric beta order
+PASS stable skips beta
+PASS redirect restrictions
+PASS reject wrong plugin
+PASS reject damaged jar before backup
+PASS restart staging preserves original
+PASS backup custom.jar
+PASS backup config.yml
+PASS backup moderation.yml
+PASS pending conflict preserved
+PASS stationary precision ignored
+PASS repeated precise tracking
+PASS target change resets tracking
 PASS plugin.yml
 PASS no external plugin dependency
 PASS moderation permission
