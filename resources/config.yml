@@ -1,5 +1,5 @@
-# CrAntiCheat • Xiero • 1.2.0-beta.2
-config-version: 4
+# CrAntiCheat • Xiero • 1.2.0-beta.3
+config-version: 5
 # 'off' (quote it) = disabled, alert = staff only, block = alert and correct/cancel
 fly: block
 teleport: block
@@ -38,3 +38,8 @@ freeze:
   kick: true
   attempts: 6
   interval-ticks: 6
+auto-update:
+  enabled: true
+  download: true
+  channel: auto
+  interval-hours: 6
