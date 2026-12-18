@@ -24,7 +24,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         final long[] next = new long[Rule.values().length];
         final int[] counts = new int[Rule.values().length];
         Location previous, floor;
-        long until, skillUntil, snap = -100, lastSample = -100;
+        long mountUntil, until, skillUntil, snap = -100, lastSample = -100;
         void reset(long end) {
             until = Math.max(until, end);
             checks.land();
@@ -35,6 +35,11 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     private final Map<UUID,State> data = new HashMap<>();
     private final EnumMap<Rule,Mode> modes = new EnumMap<>(Rule.class);
     private Suite suite;
+    private Updates updates;
+    private Updates.Options options;
+    boolean mountGrace(Player p){
+        return p.isInsideVehicle() || p.getVehicle()!=null || tick<state(p).mountUntil;
+    }
     private long tick,lastSampleTime;
     private Freeze.Policy policy;
     Mode mode(Rule rule) {return modes.get(rule);}
@@ -63,7 +68,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         return n;
     }
     static Path upgrade(Path file, YamlConfiguration y, EnumMap<Rule,Mode> next) throws java.io.IOException {
-        if (y.getInt("config-version") >= 4) return null;
+        if (y.getInt("config-version") >= 5) return null;
         boolean legacy = !y.contains("config-version");
         Path backup = Files.createTempFile(file.getParent(), "config-backup-", ".bak");
         Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
@@ -77,7 +82,8 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         if (!y.contains("max-reach")) y.set("max-reach",4.5);
         if (!y.contains("burst-distance")) y.set("burst-distance",10.0);
         Freeze.Policy.defaults(y);
-        y.set("config-version", 4);
+        Updates.Options.parse(y,"1.0.0");
+        y.set("config-version", 5);
         Path temp = Files.createTempFile(file.getParent(), "config-", ".tmp");
         try {
             y.save(temp.toFile());
@@ -110,10 +116,13 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
             if (!(reach>=3 && reach<=64 && burst>=4 && burst<=128))
                 throw new IllegalArgumentException("max-reach / burst-distance");
             var validated = new Freeze.Policy(y);
+            var updateOptions=Updates.Options.parse(y,getDescription().getVersion());
             Path backup = upgrade(getDataFolder().toPath().resolve("config.yml"), y, next);
-            if (backup != null) getLogger().info("Config migrated to v4. Backup " + backup.getFileName());
+            if (backup != null) getLogger().info("Config migrated to v5. Backup " + backup.getFileName());
             if(suite!=null) suite.read(y);
             policy=validated;
+            options=updateOptions;
+            if(updates!=null)updates.schedule(options);
             modes.putAll(next);
             maxReach = reach; burstLimit = burst; step = max; air = a; hits = h; window = w; ping = p;
             playersOnly = y.getBoolean("players-only");
@@ -129,6 +138,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         suite=new Suite(this);
         if (!configure()) { getServer().getPluginManager().disablePlugin(this); return; }
         suite.start();
+        updates=new Updates(this); updates.schedule(options);
         getServer().getPluginManager().registerEvents(this,this);
         getServer().getScheduler().runTaskTimer(this,this::sample,1L,1L);
         CommandSender out = getServer().getConsoleSender();
@@ -139,13 +149,14 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         status(out);
         out.sendMessage("§4━━━━━━━━§c━━━━━━━━§6━━━━━━━━§e━━━━━━━━§f━━━━━━━━");
     }
-    public void onDisable() { if(suite!=null) suite.close(); data.clear(); }
+    public void onDisable() { if(updates!=null)updates.close(); if(suite!=null) suite.close(); data.clear(); }
     private void status(CommandSender out) {
         for (Rule r : Rule.values()) {
             Mode m = modes.get(r);
             out.sendMessage("§8  ▸ §f"+r+"  "+(m==Mode.BLOCK?"§a":m==Mode.ALERT?"§e":"§7")+m);
         }
         suite.status(out);
+        out.sendMessage(PREFIX+"Update "+updates.status());
         out.sendMessage(PREFIX+"Freeze="+policy.enabled+" kick="+policy.kick+" attempts="+policy.threshold);
     }
     private boolean exempt(Player p) {
@@ -206,7 +217,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         lastSampleTime=now;
         for (Player p : getServer().getOnlinePlayers()) {
             State s = state(p);
-            if (p.isInsideVehicle() || p.getVehicle()!=null) { s.freeze.release();s.reset(tick+16);continue; }
+            if (p.isInsideVehicle() || p.getVehicle()!=null) { s.mountUntil=Math.max(s.mountUntil,tick+30);s.freeze.release();s.reset(tick+30);continue; }
             if(s.freeze.active(tick)){
                 if(exempt(p))s.freeze.release();
                 else {
@@ -323,11 +334,12 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         double angle=Math.toDegrees(eye.getDirection().angle(to));
         boolean snap=tick-s.snap<=2;
         Vector head=target.getEyeLocation().toVector().subtract(eye.toVector());
-        if (snap && head.lengthSquared()>1) angle=Math.min(angle,Math.toDegrees(eye.getDirection().angle(head)));
+        if (head.lengthSquared()>1) angle=Math.min(angle,Math.toDegrees(eye.getDirection().angle(head)));
         s.snap=-100;
         int result=s.checks.strike(tick,target.getUniqueId(),angle,snap,window,hits);
+        if(s.checks.tracking(tick,target.getUniqueId(),angle,eye.getYaw(),eye.getPitch(),window,hits)) result|=2;
         if ((result&1)!=0) enforce(e, flag(p,s,Rule.KILLAURA,"angle="+Math.round(angle)));
-        if ((result&2)!=0) enforce(e, flag(p,s,Rule.AUTOAIM,"snap"));
+        if ((result&2)!=0) enforce(e, flag(p,s,Rule.AUTOAIM,snap?"snap":"tracking"));
     }
     private boolean locked(Player p){
         State s=data.get(p.getUniqueId());
@@ -364,6 +376,15 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
 
     public boolean onCommand(CommandSender out, Command cmd, String label, String[] args) {
         if (!out.hasPermission("cranticheat.staff")) return true;
+        if(args.length>0 && args[0].equalsIgnoreCase("update")){
+            String action=args.length==1?"status":args[1].toLowerCase(Locale.ROOT);
+            if(args.length>2 || !Set.of("status","check","download").contains(action))
+                out.sendMessage(PREFIX+"/crac update [status|check|download]");
+            else if(action.equals("status"))out.sendMessage(PREFIX+updates.status());
+            else if(!out.hasPermission("cranticheat.admin"))out.sendMessage(PREFIX+"Admin only");
+            else out.sendMessage(PREFIX+updates.request(action.equals("download")));
+            return true;
+        }
         if (args.length>0 && suite.command(out,args)) return true;
         if (args.length==0 || args[0].equalsIgnoreCase("status")) { status(out); return true; }
         if (args.length==2 && args[0].equalsIgnoreCase("inspect")) {
@@ -401,10 +422,11 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
             long end=tick+20L*Integer.parseInt(args[2]);
             String scope="movement";
             if (args[0].equalsIgnoreCase("skill")) {
+                current.checks.resetTurn();
                 current.skillUntil=Math.max(current.skillUntil,end);
                 current.snap=-100;
                 scope="combat";
-            } else current.reset(end);
+            } else {current.mountUntil=Math.max(current.mountUntil,end);current.reset(end);}
             getLogger().info(out.getName()+" granted "+scope+" grace to "+p.getName()+" for "+args[2]+"s");
             out.sendMessage(PREFIX+scope+" grace granted");
             return true;

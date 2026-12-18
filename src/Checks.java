@@ -52,7 +52,20 @@ final class Checks {
         turnStart=-1000;
         return true;
     }
-    void resetTurn() { turnStart=-1000; }
+    private final ArrayDeque<Long> locks=new ArrayDeque<>();
+    private UUID tracked;
+    private long trackedAt=-1000;
+    private double lastYaw,lastPitch;
+    void resetTurn() { turnStart=-1000; tracked=null; trackedAt=-1000; locks.clear(); aim.clear(); }
+    boolean tracking(long tick, UUID target,double error,double yaw,double pitch,int window,int threshold){
+        if(tick-trackedAt<2)return false;
+        if(!target.equals(tracked)||tick-trackedAt>window)locks.clear();
+        double dy=Math.IEEEremainder(yaw-lastYaw,360)*Math.cos(Math.toRadians(pitch));
+        boolean precise=target.equals(tracked)&&tick-trackedAt<=window&&error<=0.35
+            && Math.hypot(dy,pitch-lastPitch)>=3;
+        tracked=target;trackedAt=tick;lastYaw=yaw;lastPitch=pitch;
+        return precise && record(locks,tick,window,threshold);
+    }
     private long lastHit = -1000;
     private final ArrayDeque<Long> aura = new ArrayDeque<>(), aim = new ArrayDeque<>();
 

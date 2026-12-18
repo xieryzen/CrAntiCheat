@@ -63,7 +63,7 @@ final class WorldShield implements Listener {
     }
     // Bound work to one 13 by 13 slice per player per tick. Only change the viewer's copy.
     void sweep(Player p){
-        if(!suite.xray || skip(p)){clear(p);return;}
+        if(!suite.xray || skip(p) || plugin.mountGrace(p)){clear(p);return;}
         Scan s=scans.computeIfAbsent(p.getUniqueId(),k->new Scan());
         World w=p.getWorld();
         if(s.base==null || s.base.getWorld()!=w || s.index>=13){
@@ -108,7 +108,7 @@ final class WorldShield implements Listener {
         var v=b.getLocation().add(.5,.5,.5).subtract(eye).toVector();
         double d=v.length();
         if(d>7)return true;
-        if(d<1.5)return false;
+        if(d<1.5 || plugin.mountGrace(p))return false;
         RayTraceResult r=p.getWorld().rayTraceBlocks(eye,v.normalize(),d,FluidCollisionMode.NEVER,true);
         return r!=null && r.getHitBlock()!=null && !Objects.equals(b,r.getHitBlock()) &&
             r.getHitBlock().getType().isOccluding() && r.getHitPosition().distance(eye.toVector())+1.25<d;
