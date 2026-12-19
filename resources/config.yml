@@ -1,4 +1,4 @@
-# CrAntiCheat • Xiero • 1.2.0-beta.3
+# CrAntiCheat • Xiero • 1.2.0-beta.4
 config-version: 5
 # 'off' (quote it) = disabled, alert = staff only, block = alert and correct/cancel
 fly: block
