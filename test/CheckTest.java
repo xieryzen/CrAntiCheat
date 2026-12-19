@@ -105,7 +105,7 @@ public final class CheckTest {
         int limit=CrAntiCheat.setting(y,"air-ticks",12,200);
         for (var rule : CrAntiCheat.Rule.values())
             CrAntiCheat.Mode.valueOf(y.getString(rule.name().toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT));
-        verify(limit==24 && y.getBoolean("players-only"),"config.yml");
+        verify(limit==24 && y.getBoolean("players-only") && !y.getBoolean("autoaim-players-only"),"config.yml");
         var modes = new java.util.EnumMap<Rule,Mode>(Rule.class);
         for (Rule r : Rule.values()) modes.put(r, Mode.valueOf(y.getString(r.name().toLowerCase(java.util.Locale.ROOT)).toUpperCase(java.util.Locale.ROOT)));
         verify(modes.values().stream().allMatch(m -> m == Mode.BLOCK),"all default modes block");

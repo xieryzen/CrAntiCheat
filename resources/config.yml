@@ -21,6 +21,8 @@ window-ticks: 100
 max-ping: 250
 # Players only prevents most RPG mob skills from triggering combat flags
 players-only: true
+# AutoAim may also inspect aim-locks against mobs without enabling other combat checks for mobs
+autoaim-players-only: false
 antibot: true
 freecam: true
 esp: true

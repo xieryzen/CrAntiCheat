@@ -56,7 +56,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
     }
     private double step, maxReach, burstLimit;
     private int air, hits, window, ping;
-    private boolean playersOnly;
+    private boolean playersOnly, autoAimPlayersOnly;
     private static final String PREFIX = "§8[§c§lCr§fAntiCheat§8] §7";
 
     private State state(Player p) {
@@ -107,9 +107,10 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
                     next.put(r, Boolean.FALSE.equals(y.get(key)) ? Mode.OFF :
                         Mode.valueOf(y.getString(key,r==Rule.REACH?"block":"").toUpperCase(Locale.ROOT)));
                 }
+            if (!y.contains("autoaim-players-only")) y.set("autoaim-players-only", false);
             double max = y.getDouble("max-step");
-            if (!(max >= 2 && max <= 100) || !y.isBoolean("players-only"))
-                throw new IllegalArgumentException("max-step / players-only");
+            if (!(max >= 2 && max <= 100) || !y.isBoolean("players-only") || !y.isBoolean("autoaim-players-only"))
+                throw new IllegalArgumentException("max-step / players-only / autoaim-players-only");
             int a = setting(y,"air-ticks",12,200), h = setting(y,"combat-hits",2,30);
             int w = setting(y,"window-ticks",10,600), p = setting(y,"max-ping",50,2000);
             double reach = y.getDouble("max-reach",4.5), burst = y.getDouble("burst-distance",10.0);
@@ -126,6 +127,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
             modes.putAll(next);
             maxReach = reach; burstLimit = burst; step = max; air = a; hits = h; window = w; ping = p;
             playersOnly = y.getBoolean("players-only");
+            autoAimPlayersOnly = y.getBoolean("autoaim-players-only");
             data.clear();
             return true;
         } catch (Exception ex) {
@@ -218,6 +220,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         for (Player p : getServer().getOnlinePlayers()) {
             State s = state(p);
             if (p.isInsideVehicle() || p.getVehicle()!=null) { s.mountUntil=Math.max(s.mountUntil,tick+30);s.freeze.release();s.reset(tick+30);continue; }
+            if (mountGrace(p)) { s.freeze.release(); s.reset(tick+1); continue; }
             if(s.freeze.active(tick)){
                 if(exempt(p))s.freeze.release();
                 else {
@@ -266,7 +269,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         Mode mode = modes.get(r);
         if (mode==Mode.OFF) return false;
         int seconds=0;
-        if(!p.isInsideVehicle() && p.getVehicle()==null && !exempt(p)){
+        if(!mountGrace(p) && !exempt(p)){
             seconds=s.freeze.start(tick,r,mode,policy);
             if(seconds>0){
                 s.checks.land();s.checks.clearTravel();s.previous=null;s.snap=-100;
@@ -306,7 +309,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         if ((a.getYaw()!=b.getYaw() || a.getPitch()!=b.getPitch()) &&
             s.checks.turns(tick,a.getYaw(),a.getPitch(),b.getYaw(),b.getPitch())) s.snap=tick;
         if (modes.get(Rule.TELEPORT)==Mode.OFF || tick<s.until || a.distanceSquared(b)==0) return;
-        if (p.isInsideVehicle() || p.getVehicle()!=null || exempt(p) || p.isGliding() || p.isRiptiding()) {
+        if (mountGrace(p) || exempt(p) || p.isGliding() || p.isRiptiding()) {
             s.checks.clearTravel();
             return;
         }
@@ -322,12 +325,16 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         if(e.getDamager() instanceof Player actor && locked(actor)){e.setCancelled(true);return;}
         if (e.getCause()!=EntityDamageEvent.DamageCause.ENTITY_ATTACK ||
             !(e.getDamager() instanceof Player p) || !(e.getEntity() instanceof LivingEntity target)
-            || (playersOnly && !(target instanceof Player)) || exempt(p) || target.getWorld()!=p.getWorld()) return;
+            || exempt(p) || target.getWorld()!=p.getWorld()) return;
+        boolean playerTarget = target instanceof Player;
+        boolean combatTarget = playerTarget || !playersOnly;
+        boolean aimTarget = playerTarget || !autoAimPlayersOnly;
+        if (!combatTarget && !(aimTarget && mode(Rule.AUTOAIM)!=Mode.OFF)) return;
         State s=state(p);
         if (tick<s.skillUntil) { s.snap=-100; return; }
         Location eye=p.getEyeLocation();
         double reach=Checks.distance(target.getBoundingBox(),eye.getX(),eye.getY(),eye.getZ());
-        if (reach>maxReach && !p.hasPermission("cranticheat.reach.exempt"))
+        if (combatTarget && reach>maxReach && !p.hasPermission("cranticheat.reach.exempt"))
             enforce(e,flag(p,s,Rule.REACH,"distance="+Math.round(reach*100)/100.0+"m"));
         Vector to=target.getBoundingBox().getCenter().subtract(eye.toVector());
         if (to.lengthSquared()<2.25) return;
@@ -338,12 +345,12 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         s.snap=-100;
         int result=s.checks.strike(tick,target.getUniqueId(),angle,snap,window,hits);
         if(s.checks.tracking(tick,target.getUniqueId(),angle,eye.getYaw(),eye.getPitch(),window,hits)) result|=2;
-        if ((result&1)!=0) enforce(e, flag(p,s,Rule.KILLAURA,"angle="+Math.round(angle)));
+        if (combatTarget && (result&1)!=0) enforce(e, flag(p,s,Rule.KILLAURA,"angle="+Math.round(angle)));
         if ((result&2)!=0) enforce(e, flag(p,s,Rule.AUTOAIM,snap?"snap":"tracking"));
     }
     private boolean locked(Player p){
         State s=data.get(p.getUniqueId());
-        return s!=null && s.freeze.active(tick) && !p.isInsideVehicle() && !exempt(p);
+        return s!=null && s.freeze.active(tick) && !mountGrace(p) && !exempt(p);
     }
     @EventHandler(priority=EventPriority.HIGHEST)
     public void interactFrozen(PlayerInteractEvent e){

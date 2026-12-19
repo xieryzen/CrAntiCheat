@@ -101,7 +101,8 @@ Edit `plugins/CrAntiCheat/config.yml`, jalankan `/crac reload` lalu periksa `/cr
 | `combat-hits` | 4 | Ambang kejadian mencurigakan per jenis untuk KillAura dan AutoAim, rentang 2–30. Reach langsung berlaku. |
 | `window-ticks` | 100 | Jendela penghitungan kejadian combat, rentang 10–600 tick. |
 | `max-ping` | 250 | Pemeriksaan movement dan combat dilewati jika ping melebihi nilai ini, rentang 50–2000 ms. |
-| `players-only` | `true` | Membatasi target combat ke pemain. Nilai `false` juga memeriksa entitas hidup lainnya. |
+| `players-only` | `true` | Membatasi target Killaura/Reach ke pemain. Nilai `false` juga memeriksa entitas hidup lainnya. |
+| `autoaim-players-only` | `false` | Jika `true`, AutoAim hanya memeriksa pemain. Nilai `false` juga mengawasi lock-on ke mob tanpa mengaktifkan Killaura/Reach pada mob. |
 
 ### Auto update
 
@@ -157,7 +158,7 @@ Tidak ada pemeriksaan CPS, auto-click atau memancing. Klik cepat tetap bisa meng
 Mode per fitur memakai 'off', alert atau block. Block pada combat membatalkan hit yang memicu ambang. Untuk KillAura dan AutoAim, default 4 kejadian mencurigakan per jenis dalam 100 tick. Hanya hit langsung ke pemain secara default. players-only false memperluas target ke LivingEntity, berisiko pada skill mob dan hitbox khusus. Jarak pusat target di bawah 1,5 blok dilewati. Peringatan dibatasi per pemain per fitur setiap 40 tick. Hitungan bersifat sementara sampai keluar atau reload.
 
 ## Pet dan skill
-MCPets dan MythicMobs opsional.  Deteksi mount memakai kendaraan/passenger Bukkit, tanpa API khusus kedua plugin. Gerakan saat berkendara dan 16 tick setelahnya dikecualikan. Combat tetap diperiksa. Izin terbang server, elytra, riptide, efek lompat, levitasi, slow falling, air dan tangga dipertimbangkan oleh cek fly. Ada jeda gerak setelah join, respawn, teleport dan velocity signifikan. Creative, spectator, bypass dan ping di atas max-ping dikecualikan.
+MCPets dan MythicMobs opsional. Deteksi mount memakai kendaraan/passenger Bukkit, tanpa API khusus kedua plugin. Gerakan saat berkendara dan 30 tick setelahnya dikecualikan dari Fly, Teleport, freeze, dan koreksi; grace manual juga memakai pengecualian yang sama. Combat tetap diperiksa. Untuk pet virtual yang tidak tercatat sebagai kendaraan Bukkit, jalankan `crac grace NamaPemain 3` tepat sebelum naik atau saat skill mount dimulai. Izin terbang server, elytra, riptide, efek lompat, levitasi, slow falling, air dan tangga dipertimbangkan oleh cek fly. Ada jeda gerak setelah join, respawn, teleport dan velocity signifikan. Creative, spectator, bypass dan ping di atas max-ping dikecualikan.
 
 Untuk dash atau pet virtual tanpa kendaraan Bukkit, jalankan perintah konsol crac grace NamaPemain 3 tepat sebelum skill. Ganti nama dengan pemain aktual dari sistem skill. Ulangi hanya selama skill sah aktif. Jangan berikan bypass global ke seluruh rank. Gerak bertahap, aim halus, kondisi lag dan plugin yang mengirim damage sebagai serangan langsung bisa menghasilkan deteksi terlewat atau peringatan keliru.
 
