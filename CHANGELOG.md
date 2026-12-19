@@ -1,3 +1,7 @@
+## 1.2.0-beta.5 • MCPets Integration
+- Integrasi event mount resmi MCPets melalui hook opsional tanpa dependency wajib.
+- Grace movement hanya diberikan setelah mount pet yang sah; AutoAim dan check combat tetap aktif.
+
 ## 1.2.0-beta.4 • Pet Grace & AutoAim
 - Memperbaiki grace mount agar berlaku pada Fly, Teleport, freeze, dan koreksi gerakan.
 - Menambahkan `autoaim-players-only`; AutoAim dapat mendeteksi lock-on ke mob tanpa mengaktifkan Killaura/Reach untuk mob RPG.
