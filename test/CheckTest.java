@@ -73,7 +73,7 @@ public final class CheckTest {
         var meta = new PluginDescriptionFile(new FileInputStream("resources/plugin.yml"));
         verify(meta.getAuthors().equals(java.util.List.of("Xiero")) &&
             meta.getMain().equals(CrAntiCheat.class.getName()) && meta.getCommands().containsKey("crac"),"plugin.yml");
-        verify(meta.getDepend().isEmpty() && meta.getSoftDepend().isEmpty(),"no external plugin dependency");
+        verify(meta.getDepend().isEmpty() && meta.getSoftDepend().equals(java.util.List.of("MCPets")),"optional MCPets dependency");
         verify(meta.getPermissions().stream().anyMatch(v->v.getName().equals("cranticheat.moderate")),"moderation permission");
         var gate=new Guard();
         UUID user=UUID.randomUUID();

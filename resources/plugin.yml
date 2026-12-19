@@ -3,6 +3,8 @@ version: '1.2.0-beta.4'
 author: Xiero
 main: id.xiero.crac.CrAntiCheat
 api-version: '1.20'
+softdepend:
+  - MCPets
 description: RPG movement and melee checks • Premium
 commands:
   crac:

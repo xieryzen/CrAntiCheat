@@ -11,6 +11,7 @@ import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
+import org.bukkit.plugin.EventExecutor;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -135,6 +136,36 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
             return false;
         }
     }
+    @SuppressWarnings("unchecked")
+    private void registerMcPetsHook() {
+        var mcPets = getServer().getPluginManager().getPlugin("MCPets");
+        if (mcPets == null) return;
+        try {
+            Class<?> raw = Class.forName("fr.nocsy.mcpets.events.EntityMountPetEvent", false,
+                mcPets.getClass().getClassLoader());
+            if (!Event.class.isAssignableFrom(raw)) throw new IllegalStateException("not a Bukkit event");
+            Class<? extends Event> eventType = (Class<? extends Event>) raw;
+            Listener bridge = new Listener() {};
+            EventExecutor executor = (listener,event) -> {
+                try {
+                    Object entity = eventType.getMethod("getEntity").invoke(event);
+                    if (entity instanceof Player p) {
+                        State s = state(p);
+                        s.mountUntil = Math.max(s.mountUntil, tick + 100);
+                        s.freeze.release();
+                        s.reset(tick + 100);
+                    }
+                } catch (ReflectiveOperationException ex) {
+                    getLogger().warning("MCPets mount hook failed: " + ex.getMessage());
+                }
+            };
+            getServer().getPluginManager().registerEvent(eventType, bridge, EventPriority.MONITOR,
+                executor, this, true);
+            getLogger().info("MCPets mount hook enabled; movement grace is event-based.");
+        } catch (ReflectiveOperationException | LinkageError | IllegalStateException ex) {
+            getLogger().warning("MCPets detected but mount hook unavailable: " + ex.getMessage());
+        }
+    }
     public void onEnable() {
         saveDefaultConfig();
         suite=new Suite(this);
@@ -142,6 +173,7 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         suite.start();
         updates=new Updates(this); updates.schedule(options);
         getServer().getPluginManager().registerEvents(this,this);
+        registerMcPetsHook();
         getServer().getScheduler().runTaskTimer(this,this::sample,1L,1L);
         CommandSender out = getServer().getConsoleSender();
         out.sendMessage("§4━━━━━━━━§c━━━━━━━━§6━━━━━━━━§e━━━━━━━━§f━━━━━━━━");

@@ -2,6 +2,7 @@
 - Memperbaiki grace mount agar berlaku pada Fly, Teleport, freeze, dan koreksi gerakan.
 - Menambahkan `autoaim-players-only`; AutoAim dapat mendeteksi lock-on ke mob tanpa mengaktifkan Killaura/Reach untuk mob RPG.
 - Mempertahankan kompatibilitas konfigurasi lama dengan default AutoAim mob non-pemain.
+- Menambahkan hook opsional `EntityMountPetEvent` MCPets; grace movement hanya aktif setelah mount sah dan MCPets tetap tidak wajib.
 
 ## 1.2.0-beta.3 • Auto Update
 - Unduhan otomatis, validasi SHA-256 dan identitas JAR, backup, lalu pemasangan saat restart berikutnya. Pasang beta.3 manual sekali dari beta.2.
