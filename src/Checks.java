@@ -99,7 +99,8 @@ final class Checks {
         int flags = 0;
         if ((angle > 105 || (switchTarget && angle > 65) || (sweep && angle > 45)) &&
             record(aura, tick, window, threshold)) flags |= 1;
-        if (snap && angle < 1.6 && record(aim, tick, window, threshold)) flags |= 2;
+        boolean lock = (snap && angle < 1.6) || ((switchTarget || sweep) && angle < .8);
+        if (lock && record(aim, tick, window, Math.max(2, threshold - 1))) flags |= 2;
         return flags;
     }
 }

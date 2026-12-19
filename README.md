@@ -1,4 +1,4 @@
-# CrAntiCheat 1.2.0-beta.5 Standalone • Build uji
+# CrAntiCheat 1.2.0-beta.6 Standalone • Build uji
 **Xiero** · Minecraft Java Edition · Paper · Roleplay RPG
 
 **Panduan cepat** · [Command](#command) · [Permission](#permission) · [Konfigurasi](#konfigurasi) · [Pemasangan](#pemasangan) · [Kompatibilitas](#kompatibilitas-dan-build)
@@ -28,7 +28,7 @@ Uji dua skenario di staging. Setelah terdeteksi dan dikoreksi, berhenti sampai l
 
 ## Command
 
-### Modul mandiri v1.2.0-beta.5
+### Modul mandiri v1.2.0-beta.6
 
 Pasang hanya JAR dalam folder plugins. Tidak memerlukan plugin tambahan, koneksi lisensi maupun akses GitHub. Jangan memasang dua sistem rollback bersamaan. Kick otomatis hanya berlaku untuk upaya gerak berulang selama freeze. Pantau MSPT di server uji sebelum produksi.
 

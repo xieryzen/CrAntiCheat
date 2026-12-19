@@ -1,3 +1,8 @@
+## 1.2.0-beta.6 • MCPets Mount Fallback & Aim Lock
+- Menambahkan fallback metadata `AlmPet` dan event Bukkit mount/dismount untuk pet MCPets yang memakai driver model custom.
+- Grace Fly aktif selama mount pet dan 30 tick setelah turun, tanpa mematikan check combat.
+- AutoAim lebih cepat memberi flag pada tiga snap presisi atau perpindahan target cepat.
+
 ## 1.2.0-beta.5 • MCPets Integration
 - Integrasi event mount resmi MCPets melalui hook opsional tanpa dependency wajib.
 - Grace movement hanya diberikan setelah mount pet yang sah; AutoAim dan check combat tetap aktif.

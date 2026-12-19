@@ -13,6 +13,8 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
 import org.bukkit.plugin.EventExecutor;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.spigotmc.event.entity.EntityDismountEvent;
+import org.spigotmc.event.entity.EntityMountEvent;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
@@ -165,6 +167,12 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         } catch (ReflectiveOperationException | LinkageError | IllegalStateException ex) {
             getLogger().warning("MCPets detected but mount hook unavailable: " + ex.getMessage());
         }
+    }
+    private void grantMountGrace(Player p, long duration) {
+        State s = state(p);
+        s.mountUntil = Math.max(s.mountUntil, tick + duration);
+        s.freeze.release();
+        s.reset(tick + duration);
     }
     public void onEnable() {
         saveDefaultConfig();
@@ -408,6 +416,16 @@ public final class CrAntiCheat extends JavaPlugin implements Listener {
         if(e.getVelocity().lengthSquared()>.09){
             State s=state(e.getPlayer());s.reset(tick+14);s.freeze.quiet(tick,14);
         }
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void mcpetsMount(EntityMountEvent e) {
+        if (e.getEntity() instanceof Player p && e.getMount().hasMetadata("AlmPet"))
+            grantMountGrace(p, 1200);
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void mcpetsDismount(EntityDismountEvent e) {
+        if (e.getEntity() instanceof Player p && e.getDismounted().hasMetadata("AlmPet"))
+            grantMountGrace(p, 30);
     }
     @EventHandler public void respawn(PlayerRespawnEvent e) { state(e.getPlayer()).freeze.release();state(e.getPlayer()).reset(tick+30); }
     @EventHandler public void join(PlayerJoinEvent e) { state(e.getPlayer()).freeze.release();state(e.getPlayer()).reset(tick+30); }

@@ -230,6 +230,10 @@ public final class CheckTest {
         verify(c.strike(210,b,150,false,100,4)==0,"expired window");
         for(int i=211;i<215;i++) f=c.strike(i,a,1,true,100,4);
         verify(f==2,"repeated precise snaps");
+        var quickAim=new Checks();
+        int quick=0;
+        for(int i=0;i<3;i++) quick=quickAim.strike(i,a,.2,true,100,4);
+        verify(quick==2,"three precise snaps");
         CrAntiCheat.enforce(event,(f&2)!=0 && modes.get(Rule.AUTOAIM)==Mode.BLOCK);
         verify(event.isCancelled(),"cancel autoaim event");
         event.setCancelled(false);
